@@ -1,0 +1,17 @@
+# Dependencies and package archives
+node_modules/
+*.tgz
+
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs, coverage, temporary files and OS metadata
+*.log
+coverage/
+.tmp/
+.DS_Store
+Thumbs.db

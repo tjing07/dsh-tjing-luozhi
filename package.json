@@ -1,0 +1,66 @@
+{
+  "name": "dsh-tjing-luozhi",
+  "version": "0.0.1",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/live-editor.mjs && node test/table-editor.mjs && node test/table-host.mjs && node test/notes.mjs && node test/config.mjs && node test/images.mjs && node test/assistant.mjs && node test/publish.mjs && node test/api.mjs && node test/journey.mjs && node test/writing-flow.mjs && node test/panels.mjs && node test/panel-state.mjs && node test/client.mjs && node test/host.mjs && node test/smoke.mjs"
+  },
+  "type": "module",
+  "description": "落纸 — 本地 Markdown 写作台：边写边排版，生成封面与 AI 配图，发布到公众号、小红书、X、头条号、抖音或静态博客。",
+  "license": "MIT",
+  "author": "hijoywell",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "markdown",
+    "writing",
+    "publishing",
+    "wechat",
+    "xiaohongshu"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "build.mjs",
+    "lib",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "icon.png",
+    "docs",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.1",
+    "esbuild": "^0.28.2"
+  }
+}
