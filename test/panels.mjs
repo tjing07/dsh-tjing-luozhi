@@ -115,7 +115,6 @@ console.log('配图面板')
 
 console.log('配图落点')
 check('封面落文首', slotPlacement({ role: 'cover', anchorHeading: '' }) === 'top')
-check('尾图落文末', slotPlacement({ role: 'tail', anchorHeading: '' }) === 'tail')
 check('插图落小节', slotPlacement({ role: 'inline', anchorHeading: '小节一' }) === 'anchor')
 check('未知图位仍可插入', slotPlacement(undefined) === 'anchor')
 

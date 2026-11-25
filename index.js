@@ -188,6 +188,10 @@ function definition() {
           type: 'string',
           description: '配图精准插入的目标二级标题文本（省略时插入文末）。',
         },
+        afterParagraph: {
+          type: 'number',
+          description: '配图插到正文第 n 段之后（只数普通段落，跳过标题/列表/引用/代码/表格）；用于在文章中间任意段落配图。',
+        },
         prompt: { type: 'string', description: 'AI 生图提示词或改写指令。' },
         url: { type: 'string', description: '用于灵感网页剪藏、爆款拆解抓取或发布链接记录的 http(s) 网址。' },
         text: { type: 'string', description: '灵感正文或待拆解的爆款文章原文。' },
@@ -448,9 +452,13 @@ function definition() {
             const { generateImage, insertImageAtAnchor, saveImageBytes } = await import('./lib/images.js')
             const image = await generateImage({ prompt: String(args.prompt || post.title), size: args.size })
             const saved = await saveImageBytes(post, { buffer: image.buffer, ext: image.ext, slot: 'ai' })
-            if (args.anchorHeading !== undefined) {
+            if (args.anchorHeading !== undefined || args.afterParagraph !== undefined) {
               const assetUrl = `/api/luozhi/asset?id=${encodeURIComponent(post.id)}&name=${encodeURIComponent(saved.name)}`
-              const nextBody = insertImageAtAnchor(post.body, assetUrl, { anchorHeading: args.anchorHeading, alt: args.anchorHeading || '配图' })
+              const nextBody = insertImageAtAnchor(post.body, assetUrl, {
+                anchorHeading: args.anchorHeading || '',
+                afterParagraph: Number(args.afterParagraph) || 0,
+                alt: '',
+              })
               await updatePost(post.id, { markdown: nextBody })
             }
             return { ok: true, summary: `已生成配图 ${saved.path}`, data: { id: post.id, ...saved } }
@@ -460,9 +468,15 @@ function definition() {
             const name = String(args.prompt || '').trim()
             if (!name) throw new Error('images op=insert 需要通过 prompt 传入已保存的图片文件名')
             const assetUrl = `/api/luozhi/asset?id=${encodeURIComponent(post.id)}&name=${encodeURIComponent(name)}`
-            const nextBody = insertImageAtAnchor(post.body, assetUrl, { anchorHeading: args.anchorHeading || '', alt: args.anchorHeading || '配图' })
+            const afterParagraph = Number(args.afterParagraph) || 0
+            const nextBody = insertImageAtAnchor(post.body, assetUrl, {
+              anchorHeading: args.anchorHeading || '',
+              afterParagraph,
+              alt: '',
+            })
             const updated = await updatePost(post.id, { markdown: nextBody })
-            return { ok: true, summary: `已将配图 ${name} 插入文章（${args.anchorHeading || '文末'}）。`, data: { id: updated.id, chars: updated.chars } }
+            const where = afterParagraph > 0 ? `第 ${afterParagraph} 段之后` : args.anchorHeading || '文末'
+            return { ok: true, summary: `已将配图 ${name} 插入文章（${where}）。`, data: { id: updated.id, chars: updated.chars } }
           }
           throw new Error(`unknown images op ${JSON.stringify(op)}; expected plan, cover, generate or insert`)
         }

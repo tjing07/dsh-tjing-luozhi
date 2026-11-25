@@ -2,13 +2,11 @@
 // 面板只做展示与调用 Host 接口，渲染与文件读写都在 Host 侧完成。
 
 /**
- * 图位 → 正文落点：封面在文章开头，尾图在末尾，插图落到对应小节。
- * 封面没有二级标题锚点，按旧逻辑只能落到文末，那样就不成其为封面了。
+ * 图位 → 正文落点：封面在文章开头，插图落到对应小节。
+ * 不再提供文末收尾图。
  */
 export function slotPlacement(slot) {
-  if (slot?.role === 'cover') return 'top'
-  if (slot?.role === 'tail') return 'tail'
-  return 'anchor'
+  return slot?.role === 'cover' ? 'top' : 'anchor'
 }
 
 export function createPanels(React, api) {
@@ -230,10 +228,17 @@ export function createPanels(React, api) {
     const [error, setError] = useState('')
     const [message, setMessage] = useState('')
     const [inserted, setInserted] = useState(false)
+    // 手动指定「插到正文第 n 段之后」：在文章中间任意位置配图。
+    const [paragraph, setParagraph] = useState('')
 
-    // 封面落文首、尾图落文末、插图落对应小节：封面放文末就成不了封面。
+    // 封面落文首、插图落对应小节；填写了段落序号则优先按段落插。
     const placementOf = slotPlacement
-    const where = position === 'top' ? '文首' : anchor ? `「${anchor}」小节` : '文末'
+    const paragraphIndex = Number(paragraph)
+    const useParagraph = Number.isInteger(paragraphIndex) && paragraphIndex > 0
+    const where = position === 'top'
+      ? '文首'
+      : useParagraph ? `第 ${paragraphIndex} 段之后`
+        : anchor ? `「${anchor}」小节` : '文末'
     const placement = position === 'top' ? 'top' : ''
 
     useEffect(() => {
@@ -264,7 +269,7 @@ export function createPanels(React, api) {
       if (!cover?.svg) return
       setBusy('png'); setError('')
       try {
-        const dataUrl = await rasterizeSvg(cover.svg, 1080, 1440)
+        const dataUrl = await rasterizeSvg(cover.svg, 1080, 720)
         const result = await api.post('/images/save', { id: note.id, dataUrl, slot: 'cover' })
         setMessage(`已保存 PNG：${result.name}`)
       } catch (caught) { setError(String(caught?.message ?? caught)) } finally { setBusy('') }
@@ -276,7 +281,7 @@ export function createPanels(React, api) {
       try {
         const result = await api.post('/images/generate', { id: note.id, prompt, slot: 'ai' })
         setImage(result)
-        const done = onInsertImage ? await onInsertImage(result.name, anchor, placement) : false
+        const done = onInsertImage ? await onInsertImage(result.name, anchor, placement, useParagraph ? paragraphIndex : 0) : false
         setInserted(Boolean(done))
         setMessage(done
           ? `已生成并插入正文（${where}）：${result.name}`
@@ -286,13 +291,13 @@ export function createPanels(React, api) {
 
     const insertCover = async () => {
       if (!onInsertImage || !cover?.name) return
-      const ok = await onInsertImage(cover.name, '', 'top')
+      const ok = await onInsertImage(cover.name, '', 'top', 0)
       setInserted(Boolean(ok))
       setMessage(ok ? '封面已插入正文开头' : '封面插入失败，请重试')
     }
     const insertImage = async () => {
       if (!onInsertImage || !image?.name) return
-      const ok = await onInsertImage(image.name, anchor, placement)
+      const ok = await onInsertImage(image.name, anchor, placement, useParagraph ? paragraphIndex : 0)
       setInserted(Boolean(ok))
       setMessage(ok ? `已插入正文（${where}）` : '插入失败，请重试')
     }
@@ -326,9 +331,9 @@ export function createPanels(React, api) {
         slots.length > 0 ? h('div', { className: 'lz-slots' },
           ...slots.map((slot) => h('button', {
             key: slot.id, type: 'button', className: 'lz-slot', 'data-on': String(slot.prompt === prompt),
-            title: slot.role === 'cover' ? '插入到文首' : slot.role === 'tail' ? '插入到文末' : `插入到「${slot.anchorHeading}」小节`,
-            onClick: () => { setPrompt(slot.prompt); setAnchor(slot.anchorHeading || ''); setPosition(placementOf(slot)) },
-          }, h('span', { className: 'lz-slot-role' }, slot.role === 'cover' ? '封面' : slot.role === 'tail' ? '尾图' : '插图'),
+            title: slot.role === 'cover' ? '插入到文首' : `插入到「${slot.anchorHeading}」小节`,
+            onClick: () => { setPrompt(slot.prompt); setAnchor(slot.anchorHeading || ''); setPosition(placementOf(slot)); setParagraph('') },
+          }, h('span', { className: 'lz-slot-role' }, slot.role === 'cover' ? '封面' : '插图'),
             h('span', { className: 'lz-slot-ratio' }, slot.ratio))),
         ) : null,
         h('textarea', {
@@ -337,11 +342,21 @@ export function createPanels(React, api) {
           onChange: (event) => setPrompt(event.target.value),
         }),
         h('div', { className: 'lz-row' },
-          h('button', { className: 'lz-btn', type: 'button', disabled: busy === 'ai' || !prompt.trim(), onClick: generate }, busy === 'ai' ? '生成中…' : '生成配图'),
+          h('label', { className: 'lz-inline-field' },
+            h('span', { className: 'lz-muted' }, '插到第几段之后'),
+            h('input', {
+              className: 'lz-input lz-input-inline', type: 'number', min: 1, step: 1, value: paragraph,
+              placeholder: '留空则按小节',
+              onChange: (event) => setParagraph(event.target.value.replace(/[^\d]/g, '')),
+            }),
+          ),
           h('span', { className: 'lz-muted' }, `插入位置：${where}`),
         ),
+        h('div', { className: 'lz-row' },
+          h('button', { className: 'lz-btn', type: 'button', disabled: busy === 'ai' || !prompt.trim(), onClick: generate }, busy === 'ai' ? '生成中…' : '生成配图'),
+        ),
         image?.name ? h('div', { className: 'lz-ai-preview' },
-          h('img', { src: assetUrl(image.name), alt: 'AI 配图' }),
+          h('img', { src: assetUrl(image.name), alt: '' }),
           onInsertImage ? h('button', { className: 'lz-btn', type: 'button', onClick: insertImage }, '再次插入正文') : null,
         ) : null,
       ),
@@ -646,6 +661,8 @@ select.lz-input{appearance:auto;background-color:var(--background,Canvas);color:
 .lz-input option,.lz-input optgroup{background-color:var(--background,Canvas);color:var(--foreground,CanvasText)}
 .lz-input option:checked,.lz-input option:hover{background-color:color-mix(in srgb,currentColor 14%,var(--background,Canvas));color:var(--foreground,CanvasText)}
 .lz-textarea-small{resize:vertical;line-height:1.7;min-height:72px}
+.lz-inline-field{display:inline-flex;align-items:center;gap:6px}
+.lz-input-inline{width:80px;padding:4px 8px;font-size:12px}
 .lz-primary{border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;font:inherit;font-size:13px;padding:6px 14px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .lz-primary:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 .lz-primary:disabled{opacity:.4;cursor:default}

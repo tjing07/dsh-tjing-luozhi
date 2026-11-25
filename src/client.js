@@ -520,16 +520,17 @@ window.__ModuleLoader__.load({
       }, [saveToLibrary])
 
       // 配图落盘之后由后端按落点写回正文，再把新正文同步进编辑器，用户立刻能看到图。
-      const insertImage = async (name, anchorHeading = '', position = '') => {
+      const insertImage = async (name, anchorHeading = '', position = '', afterParagraph = 0) => {
         const note = editorRef.current
         if (note.id.startsWith('draft-')) return false
         try {
-          const result = await api.post('/images/insert', { id: note.id, name, anchorHeading, position })
+          const result = await api.post('/images/insert', { id: note.id, name, anchorHeading, position, afterParagraph })
           if (result?.ok !== true || typeof result.body !== 'string') throw new Error(result?.error || '插入失败')
           change({ ...editorRef.current, body: result.body })
           setNotice(result.placed === 'top' ? '配图已插入正文开头'
-            : result.placed === 'anchor' ? `配图已插入「${result.anchorHeading}」小节`
-            : '配图已插入正文末尾')
+            : result.placed === 'paragraph' ? `配图已插入第 ${result.afterParagraph} 段之后`
+              : result.placed === 'anchor' ? `配图已插入「${result.anchorHeading}」小节`
+                : '配图已插入正文末尾')
           return true
         } catch (caught) {
           setNotice(`插入配图失败：${String(caught?.message ?? caught)}`)
