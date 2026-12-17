@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>F · 暖白 Warm Neutral — Apple 结构 + 暖米色纸感</title>
+<style>
+/* Apple 结构 + 暖米纸感（中性暖底，accent 用深棕，不用红蓝） */
+:root{
+  color-scheme: light dark;
+  --bg:#f4f1ea; --bg-cell:#faf8f3; --bg-elevated:#faf8f3;
+  --label:#221c14; --label-2:rgba(62,52,38,.7); --label-3:rgba(62,52,38,.36);
+  --separator:rgba(62,52,38,.15);
+  --fill:rgba(122,102,72,.2); --fill-2:rgba(122,102,72,.11);
+  --accent:#8a5a24; --accent-fill:#7c4f1e; --accent-text:#8a5a24;
+  --glass-bg:rgba(250,248,243,.78); --glass-border:rgba(255,255,255,.6); --glass-hl:rgba(255,255,255,.7);
+  --radius-s:10px; --radius-m:14px; --radius-l:22px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","OPPO Sans 4.0","PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Noto Serif SC",ui-serif,"New York",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Consolas,"JetBrains Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0c08; --bg-cell:#161310; --bg-elevated:#161310;
+    --label:#f3eee3; --label-2:rgba(238,230,215,.6); --label-3:rgba(238,230,215,.3);
+    --separator:rgba(190,175,150,.2);
+    --fill:rgba(200,180,150,.3); --fill-2:rgba(200,180,150,.16);
+    --accent:#d19a54; --accent-fill:#bd8a48; --accent-text:#d8a863;
+    --glass-bg:rgba(22,19,16,.7); --glass-border:rgba(255,255,255,.08); --glass-hl:rgba(255,255,255,.06);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);font-size:15px;line-height:1.55;color:var(--label);background:var(--bg)}
+
+#app{display:grid;grid-template-columns:232px 1fr;height:100vh}
+
+/* ===== 侧栏：玻璃功能层 ===== */
+#side{
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+  border-right:.5px solid var(--separator);display:flex;flex-direction:column;padding:16px 12px;min-width:0;
+}
+#side .brand{display:flex;align-items:center;gap:11px;padding:2px 10px 18px}
+#side .brand .mark{
+  width:30px;height:30px;border-radius:9px;background:var(--accent-fill);color:#faf8f3;
+  display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:15px;font-weight:600;
+}
+#side .brand .nm{font-family:var(--serif);font-size:16.5px;font-weight:600;letter-spacing:.08em}
+#side .search{
+  display:flex;align-items:center;gap:8px;height:34px;margin:0 6px 14px;padding:0 12px;
+  background:var(--fill-2);border-radius:10px;color:var(--label-3);font-size:13px;
+}
+.sitem{
+  display:flex;align-items:center;gap:11px;min-height:40px;padding:0 10px;border-radius:10px;
+  color:var(--label);cursor:pointer;border:0;background:none;font:inherit;text-align:left;width:100%;
+}
+.sitem svg{flex:none;color:var(--accent-text)}
+.sitem:hover{background:var(--fill-2)}
+.sitem.on{background:var(--fill-2);color:var(--accent-text);font-weight:600}
+.sitem .cnt{margin-left:auto;font-size:12px;color:var(--label-3);font-variant-numeric:tabular-nums}
+#side .sec{margin-top:18px;font-size:11px;color:var(--label-2);letter-spacing:.16em;padding:0 10px 6px}
+#side .foot{margin-top:auto;padding:10px 10px 0;font-size:12px;color:var(--label-2);line-height:1.9}
+#side .foot .em{font-family:"Segoe UI Emoji",sans-serif;margin-right:6px}
+
+/* ===== 中央内容层 ===== */
+#main{display:flex;flex-direction:column;min-width:0;position:relative;background:var(--bg-cell)}
+#bar{
+  position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:54px;padding:0 22px;
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+  border-bottom:.5px solid var(--separator);
+}
+#bar .t{font-family:var(--serif);font-size:16px;font-weight:700}
+#bar .d{font-size:11.5px;color:var(--label-2);font-family:var(--mono)}
+#bar .acts{margin-left:auto;display:flex;gap:8px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;padding:0 15px;
+  border:0;border-radius:10px;font:600 13.5px/1 var(--font);cursor:pointer;
+}
+.btn--prominent{background:var(--accent-fill);color:#faf8f3}
+.btn--tinted{background:var(--fill-2);color:var(--accent-text)}
+#scroll{flex:1;overflow:auto;padding-top:54px}
+#doc{max-width:660px;margin:0 auto;padding:52px 44px 120px}
+#doc .eyebrow{font-size:11.5px;letter-spacing:.26em;color:var(--accent-text);font-weight:600;margin-bottom:10px}
+#doc h1{font-family:var(--serif);font-size:29px;font-weight:600;line-height:1.5;margin-bottom:8px}
+#doc .meta{font-size:12px;color:var(--label-2);font-family:var(--mono);margin-bottom:40px}
+.prose{font-family:var(--serif);font-size:17px;line-height:2.05;color:var(--label)}
+.prose .h1{
+  font-size:21.5px;font-weight:700;margin:42px 0 16px;
+  padding-bottom:10px;border-bottom:1px solid var(--separator);
+}
+.prose .h2{font-size:17px;font-weight:600;margin:28px 0 10px;color:var(--accent-text)}
+.prose p{margin:15px 0;text-align:justify}
+.prose .quote{
+  margin:24px 0;padding:16px 22px;border-radius:12px;background:var(--fill-2);
+  color:var(--label-2);font-size:15.5px;position:relative;
+}
+.prose .quote::before{
+  content:"";position:absolute;top:18px;bottom:18px;left:0;width:3px;border-radius:3px;background:var(--accent);
+}
+.prose ul{list-style:none;margin:15px 0}
+.prose li{position:relative;padding-left:24px;margin:10px 0}
+.prose li::before{
+  content:"";position:absolute;left:7px;top:.75em;width:6px;height:6px;border-radius:50%;
+  border:1.5px solid var(--accent);
+}
+.prose figure{margin:30px 0}
+.prose figure .inner{
+  background:var(--bg-elevated);border:.5px solid var(--separator);border-radius:14px;
+  padding:9px;box-shadow:0 2px 10px rgba(62,52,38,.05);
+}
+.prose figure img{width:100%;display:block;border-radius:9px}
+.prose figcaption{text-align:center;font-family:var(--font);font-size:11.5px;color:var(--label-2);margin-top:11px;letter-spacing:.1em}
+.prose .code{
+  font-family:var(--mono);font-size:13px;background:var(--fill-2);border-radius:12px;
+  padding:16px 20px;margin:20px 0;white-space:pre;line-height:1.7;
+}
+#status{
+  position:absolute;bottom:0;left:0;right:0;z-index:5;height:30px;display:flex;align-items:center;gap:14px;
+  padding:0 22px;font-size:11px;color:var(--label-2);font-family:var(--mono);
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);
+  border-top:.5px solid var(--separator);
+}
+#status .r{margin-left:auto}
+
+/* 检查器：底部浮动 sheet 玻璃面板（暖白特色：AI 工具不占右栏，做成浮动小面板） */
+#floatpanel{
+  position:fixed;right:22px;bottom:52px;z-index:20;width:270px;
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(32px) saturate(170%);backdrop-filter:blur(32px) saturate(170%);
+  border:.5px solid var(--glass-border);border-radius:18px;
+  box-shadow:inset 0 1px 0 var(--glass-hl),0 12px 40px rgba(62,52,38,.14);
+  padding:8px;
+}
+#floatpanel .fp-head{
+  display:flex;align-items:center;gap:8px;padding:8px 12px 10px;font-size:12.5px;font-weight:700;
+}
+#floatpanel .fp-head .em{font-family:"Segoe UI Emoji",sans-serif;font-weight:400}
+#floatpanel .fp-head .cl{margin-left:auto;color:var(--label-3);cursor:pointer;font-size:15px;line-height:1}
+.fp-item{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:7px 12px;border:0;border-radius:11px;
+  background:none;font:inherit;text-align:left;cursor:pointer;color:var(--label);
+}
+.fp-item:hover{background:var(--fill-2)}
+.fp-item .em{font-family:"Segoe UI Emoji",sans-serif;font-size:14.5px}
+.fp-item .tx{font-size:13px;font-weight:500}
+.fp-item .sub{font-size:10.5px;color:var(--label-2);margin-top:1px}
+.fp-item .kbd{
+  margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--label-3);
+  border:1px solid var(--separator);border-radius:5px;padding:1px 6px;
+}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div class="brand"><div class="mark">落</div><div class="nm">落纸</div></div>
+    <div class="search">搜索…</div>
+    <div class="sec">创作</div>
+    <button class="sitem on"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8.5L19 7.5V21H6V3Z"/><path d="M14 3v5h5"/><path d="M9.5 13h5M9.5 17h5"/></svg>写作 <span class="cnt">12</span></button>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8.5 20h7"/></svg>讲稿 <span class="cnt">4</span></button>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.6" cy="9.4" r="1.8"/><path d="M3.5 17l4.8-4.5 4 3.7 3.4-3.1 4.8 4.3"/></svg>图库 <span class="cnt">86</span></button>
+    <div class="sec">思考</div>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg>调研 <span class="cnt">3</span></button>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V5.5"/><circle cx="9.2" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13" r="1.1" fill="currentColor" stroke="none"/></svg>Agent <span class="cnt">2</span></button>
+    <div class="sec">库</div>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4h4l2 2.5h8A1.5 1.5 0 0 1 20 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>资料</button>
+    <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--bg-cell)"/><circle cx="15" cy="17" r="2.2" fill="var(--bg-cell)"/></svg>设置</button>
+    <div class="foot">
+      <div><span class="em">●</span>2 个 Agent 在线</div>
+      <div>⌘K 唤起 AI 工具</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="bar">
+      <span class="t">端侧大模型量化综述</span>
+      <span class="d">2,860 字</span>
+      <div class="acts">
+        <button class="btn btn--tinted">转讲稿</button>
+        <button class="btn btn--prominent">AI 写作</button>
+      </div>
+    </div>
+    <div id="scroll">
+      <div id="doc">
+        <div class="eyebrow">QUANTIZATION · ON-DEVICE</div>
+        <h1>端侧大模型量化综述：在手机上跑大模型，难在哪里</h1>
+        <div class="meta">2,860 字 · 3 个图位 · 自动保存 11:42</div>
+        <div class="prose">
+          <div class="h1">一、为什么量化是端侧的生死线</div>
+          <p>把一个 70 亿参数的模型塞进 12GB 内存的手机，第一件事不是让模型变聪明，而是让它变小、变快、变得省电。这三件事对应的是同一组技术：量化。</p>
+          <div class="quote">内存带宽，而非算力，才是端侧推理真正的天花板——这也是量化最先被攻克的理由。</div>
+          <ul>
+            <li><b>隐私</b>：照片与对话不出设备，处理即焚。</li>
+            <li><b>延迟</b>：首 token 时延必须低于 300ms，人眼才觉得「即时」。</li>
+            <li><b>成本</b>：推理的边际成本趋近于零，能力才能普惠。</li>
+          </ul>
+          <figure>
+            <div class="inner"><img src="../mockup/assets/style-tech-diagram.jpg" alt="端侧推理示意"></div>
+            <figcaption>图 1 · 端侧推理的内存带宽瓶颈</figcaption>
+          </figure>
+          <div class="h2">1.2 权重与激活的分工</div>
+          <p>4bit 权重量化如今已是成熟工艺，平均精度损失控制在 2% 以内；真正困难的是激活值的动态范围——不同层的分布差异极大，一刀切的方案必然顾此失彼。</p>
+          <div class="code">W4A8: weight 4bit + activation 8bit
+  ↓ 精度损失 0.8% (W4A16: 1.9%)</div>
+        </div>
+      </div>
+    </div>
+    <div id="status">
+      <span>暖白 · WARM</span><span>已保存</span>
+      <span class="r">本地磁盘</span>
+    </div>
+
+    <!-- 浮动 AI 工具面板：内容上方的功能层玻璃小面板 -->
+    <div id="floatpanel">
+      <div class="fp-head"><span class="em">✨</span>AI 工具<span class="cl">×</span></div>
+      <button class="fp-item"><span class="em">🏷️</span><span><span class="tx">标题工坊</span><div class="sub">5 个候选标题</div></span><span class="kbd">⌘1</span></button>
+      <button class="fp-item"><span class="em">✨</span><span><span class="tx">去 AI 味润色</span><div class="sub">逐段对照修改</div></span><span class="kbd">⌘2</span></button>
+      <button class="fp-item"><span class="em">🧭</span><span><span class="tx">续写本节</span><div class="sub">从光标处继续</div></span><span class="kbd">⌘3</span></button>
+      <button class="fp-item"><span class="em">🖼️</span><span><span class="tx">为选段配图</span><div class="sub">按文章情绪选风格</div></span><span class="kbd">⌘4</span></button>
+      <button class="fp-item"><span class="em">🧹</span><span><span class="tx">合规体检</span><div class="sub">发布前风险词检查</div></span><span class="kbd">⌘5</span></button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

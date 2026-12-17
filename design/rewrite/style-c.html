@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>C · 无界面</title>
+<style>
+:root{
+  --bg:#fdfdfc; --bg2:#f7f7f5; --ink:#191919; --ink2:#424242; --ink3:#8a8a86;
+  --accent:#191919; --accent-soft:#efefec;
+  --line:#e7e7e2; --line2:#d6d6cf;
+  --serif:"Noto Serif SC",serif;
+  --sans:"OPPO Sans 4.0","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
+#app{display:grid;grid-template-columns:250px 1fr;height:100vh}
+
+#side{
+  border-right:1px solid var(--line);display:flex;flex-direction:column;padding:26px 0;min-width:0;
+}
+#side .brand{padding:0 24px 30px}
+#side .brand .nm{
+  font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.1em;
+}
+#side .brand .sub{font-size:10px;color:var(--ink3);letter-spacing:.3em;margin-top:4px}
+#side .nav{flex:1;padding:0 12px}
+.nv{
+  display:flex;align-items:center;gap:12px;padding:9px 13px;cursor:pointer;color:var(--ink2);
+  font-size:13.5px;border-radius:6px;transition:.12s;margin-bottom:1px;
+}
+.nv:hover{background:var(--bg2);color:var(--ink)}
+.nv.on{background:var(--accent);color:var(--bg);font-weight:500}
+.nv .no{font-family:var(--mono);font-size:10px;color:var(--ink3);width:16px}
+.nv.on .no{color:rgba(253,253,252,.55)}
+.nv .cnt{margin-left:auto;font-size:10.5px;color:var(--ink3);font-family:var(--mono)}
+.nv.on .cnt{color:rgba(253,253,252,.5)}
+#side .foot{padding:20px 24px 0;border-top:1px solid var(--line);font-size:11px;color:var(--ink3);line-height:2}
+#side .foot .em{font-family:"Segoe UI Emoji",sans-serif}
+
+#main{display:flex;flex-direction:column;min-width:0}
+#main .top{
+  flex:0 0 52px;display:flex;align-items:center;padding:0 34px;border-bottom:1px solid var(--line);gap:10px;
+}
+#main .top .crumb{font-size:13px;color:var(--ink3)}
+#main .top .crumb b{color:var(--ink);font-weight:500}
+#main .top .sp{flex:1}
+.tbtn{
+  background:none;border:none;font-family:var(--sans);font-size:12.5px;color:var(--ink3);cursor:pointer;
+  padding:7px 12px;border-radius:6px;transition:.12s;
+}
+.tbtn:hover{color:var(--ink);background:var(--bg2)}
+.tbtn.em{font-family:"Segoe UI Emoji","OPPO Sans 4.0",sans-serif}
+.tbtn.dark{background:var(--accent);color:var(--bg);font-weight:500}
+.tbtn.dark:hover{filter:brightness(1.15)}
+
+#write{flex:1;overflow:auto;padding:52px 0 90px;display:flex;justify-content:center}
+#doc{max-width:620px;padding:0 40px;width:100%}
+#doc .eyebrow{
+  font-size:11px;color:var(--ink3);letter-spacing:.24em;margin-bottom:14px;
+}
+#doc h1{
+  font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.55;letter-spacing:.01em;
+  margin-bottom:10px;contenteditable;
+}
+#doc .dm{
+  font-size:11px;color:var(--ink3);font-family:var(--mono);margin-bottom:44px;
+}
+.prose{font-family:var(--serif);font-size:16px;line-height:2.1;color:var(--ink2)}
+.prose .h1{
+  font-size:19px;font-weight:600;color:var(--ink);margin:44px 0 18px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.prose p{margin:18px 0}
+.prose .quote{
+  margin:26px 0;padding-left:26px;border-left:2px solid var(--ink);color:var(--ink2);
+}
+.prose ul{list-style:none;margin:18px 0}
+.prose ul li{position:relative;padding-left:26px;margin:11px 0}
+.prose ul li::before{
+  content:"—";position:absolute;left:0;color:var(--ink3);
+}
+.prose .fig{margin:30px 0}
+.prose .fig img{width:100%;display:block;filter:grayscale(12%) contrast(96%)}
+.prose .fig .cap{font-family:var(--sans);font-size:10.5px;color:var(--ink3);margin-top:10px;letter-spacing:.12em}
+.prose .code{
+  font-family:var(--mono);font-size:13px;background:var(--bg2);padding:16px 20px;margin:20px 0;
+  color:var(--ink2);line-height:1.8;white-space:pre;
+}
+
+#main .bottom{
+  flex:0 0 36px;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 34px;
+  font-size:11px;color:var(--ink3);font-family:var(--mono);gap:18px;
+}
+#main .bottom .r{margin-left:auto}
+
+/* 悬浮命令面板 */
+#cmdk{
+  position:fixed;left:50%;top:90px;transform:translateX(-50%);width:520px;
+  background:#fff;border:1px solid var(--line2);border-radius:10px;overflow:hidden;
+  box-shadow:0 18px 60px rgba(25,25,25,.14),0 2px 8px rgba(25,25,25,.06);
+}
+#cmdk .in{
+  display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);
+  font-size:14px;color:var(--ink3);
+}
+#cmdk .in .em{font-family:"Segoe UI Emoji",sans-serif}
+#cmdk .in .cur{color:var(--ink)}
+#cmdk .in kbd{
+  margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink3);
+  border:1px solid var(--line2);border-radius:4px;padding:2px 6px;
+}
+#cmdk .opts{padding:7px}
+#cmdk .opt{
+  display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:7px;font-size:13px;
+  color:var(--ink2);cursor:pointer;
+}
+#cmdk .opt.on{background:var(--accent-soft);color:var(--ink)}
+#cmdk .opt .em{font-family:"Segoe UI Emoji",sans-serif;width:18px;text-align:center}
+#cmdk .opt .hint{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div class="brand">
+      <div class="nm">落纸</div>
+      <div class="sub">WRITE · PUBLISH</div>
+    </div>
+    <div class="nav">
+      <div class="nv on"><span class="no">01</span>写作 <span class="cnt">12</span></div>
+      <div class="nv"><span class="no">02</span>讲稿 <span class="cnt">4</span></div>
+      <div class="nv"><span class="no">03</span>图库 <span class="cnt">86</span></div>
+      <div class="nv"><span class="no">04</span>调研 <span class="cnt">3</span></div>
+      <div class="nv"><span class="no">05</span>Agent <span class="cnt">2</span></div>
+      <div class="nv"><span class="no">06</span>资料</div>
+      <div class="nv"><span class="no">07</span>设置</div>
+    </div>
+    <div class="foot">
+      <div><span class="em">●</span> 2 个 Agent 在线</div>
+      <div>一切功能皆在 <b style="color:var(--ink)">⌘K</b> 里</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div class="top">
+      <span class="crumb">01 · <b>端侧大模型量化综述</b></span>
+      <span class="sp"></span>
+      <button class="tbtn em">📖 阅读</button>
+      <button class="tbtn em">📊 讲稿</button>
+      <button class="tbtn dark">⌘K 命令</button>
+    </div>
+    <div id="write">
+      <div id="doc">
+        <div class="eyebrow">QUANTIZATION · ON-DEVICE LLM</div>
+        <h1>端侧大模型量化综述：在手机上跑大模型，难在哪里</h1>
+        <div class="dm">2,860 字 · 3 图位 · 自动保存 11:42</div>
+        <div class="prose">
+          <div class="h1">一、为什么量化是端侧的生死线</div>
+          <p>把一个 70 亿参数的模型塞进 12GB 内存的手机，第一件事不是让模型变聪明，而是让它变小、变快、变得省电。这三件事对应的是同一组技术：量化。</p>
+          <div class="quote">内存带宽，而非算力，才是端侧推理真正的天花板——这也是量化最先被攻克的理由。</div>
+          <ul>
+            <li><b>隐私</b>：照片与对话不出设备，处理即焚。</li>
+            <li><b>延迟</b>：首 token 时延必须低于 300ms，人眼才觉得「即时」。</li>
+            <li><b>成本</b>：推理的边际成本趋近于零，能力才能普惠。</li>
+          </ul>
+          <div class="fig">
+            <img src="../mockup/assets/style-tech-diagram.jpg" alt="">
+            <div class="cap">图 1 · 端侧推理的内存带宽瓶颈</div>
+          </div>
+          <div class="h1">二、权重与激活的分工</div>
+          <p>4bit 权重量化如今已是成熟工艺，平均精度损失控制在 2% 以内；真正困难的是激活值的动态范围——不同层的分布差异极大。</p>
+          <div class="code">W4A8: weight 4bit + activation 8bit
+  ↓ 精度损失 0.8% (W4A16: 1.9%)</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>字数 2,860</span><span>光标 · 1.2</span>
+      <span class="r">本地 · 无云</span>
+    </div>
+  </div>
+</div>
+
+<!-- 悬浮命令面板：无界面设计的核心交互 -->
+<div id="cmdk">
+  <div class="in"><span class="em">⌘</span><span>让墨</span><span class="cur">补写激活量化一节</span><span class="cur" style="color:var(--ink3)">…</span><kbd>↵ 执行</kbd></div>
+  <div class="opts">
+    <div class="opt on"><span class="em">✨</span>让墨 · 补写本节 <span class="hint">⌘↵</span></div>
+    <div class="opt"><span class="em">🏷️</span>标题工坊 · 生成 5 个候选 <span class="hint">⌘1</span></div>
+    <div class="opt"><span class="em">🖼️</span>为「三角约束」生成插图 <span class="hint">⌘2</span></div>
+    <div class="opt"><span class="em">📊</span>本文转讲稿 PPT <span class="hint">⌘3</span></div>
+    <div class="opt"><span class="em">🔍</span>调研：AWQ vs QServe 结论冲突 <span class="hint">⌘4</span></div>
+    <div class="opt"><span class="em">💬</span>发布到公众号草稿 <span class="hint">⌘5</span></div>
+  </div>
+</div>
+</body>
+</html>

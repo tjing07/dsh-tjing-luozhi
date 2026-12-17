@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>D · macOS Daylight</title>
+<style>
+/* Apple-style tokens — light (based on apple-style.css, accent stays system blue) */
+:root{
+  color-scheme: light dark;
+  --bg:#f2f2f7; --bg-cell:#ffffff; --bg-elevated:#ffffff;
+  --label:#000000; --label-2:rgba(60,60,67,.73); --label-3:rgba(60,60,67,.32);
+  --separator:rgba(60,60,67,.18);
+  --fill:rgba(120,120,128,.2); --fill-2:rgba(118,118,128,.12);
+  --accent:#007aff; --accent-fill:#0071ec; --accent-text:#0062cc;
+  --glass-bg:rgba(255,255,255,.72); --glass-border:rgba(255,255,255,.65); --glass-hl:rgba(255,255,255,.75);
+  --radius-s:10px; --radius-m:14px; --radius-l:22px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","OPPO Sans 4.0","Microsoft YaHei","PingFang SC",sans-serif;
+  --serif:ui-serif,"New York",Georgia,"Noto Serif SC",serif;
+  --mono:ui-monospace,"SF Mono",Consolas,"JetBrains Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#000; --bg-cell:#1c1c1e; --bg-elevated:#1c1c1e;
+    --label:#fff; --label-2:rgba(235,235,245,.6); --label-3:rgba(235,235,245,.3);
+    --separator:rgba(84,84,88,.6);
+    --fill:rgba(120,120,128,.36); --fill-2:rgba(118,118,128,.24);
+    --accent:#0a84ff; --accent-fill:#0974df; --accent-text:#3f9eff;
+    --glass-bg:rgba(28,28,30,.66); --glass-border:rgba(255,255,255,.1); --glass-hl:rgba(255,255,255,.1);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);font-size:15px;line-height:1.55;color:var(--label);background:var(--bg)}
+#app{display:grid;grid-template-columns:232px 1fr 304px;height:100vh}
+
+/* ===== 侧栏：Liquid Glass 功能层 ===== */
+#side{
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+  border-right:.5px solid var(--separator);
+  display:flex;flex-direction:column;padding:14px 10px;min-width:0;
+}
+#side .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px}
+#side .brand .mark{
+  width:28px;height:28px;border-radius:8px;background:var(--accent-fill);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;
+}
+#side .brand .nm{font-size:15px;font-weight:700;letter-spacing:.01em}
+#side .search{
+  display:flex;align-items:center;gap:8px;height:32px;margin:0 4px 14px;padding:0 10px;
+  background:var(--fill-2);border-radius:10px;color:var(--label-3);font-size:13px;
+}
+.snav{display:flex;flex-direction:column;gap:2px}
+.snav .grp{font-size:12px;color:var(--label-2);padding:14px 12px 6px;letter-spacing:.02em}
+.sitem{
+  display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:9px;
+  color:var(--label);cursor:pointer;border:0;background:none;font:inherit;text-align:left;width:100%;
+}
+.sitem svg{flex:none;color:var(--accent)}
+.sitem:hover{background:var(--fill-2)}
+.sitem.on{background:var(--fill-2);color:var(--accent-text);font-weight:600}
+.sitem .cnt{margin-left:auto;font-size:12.5px;color:var(--label-3);font-variant-numeric:tabular-nums}
+#side .foot{margin-top:auto;padding:12px 10px 2px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--label-2)}
+#side .foot .led{width:8px;height:8px;border-radius:50%;background:#34c759}
+
+/* ===== 中央：内容层（无玻璃） ===== */
+#main{display:flex;flex-direction:column;min-width:0;position:relative;background:var(--bg-cell)}
+/* 顶部 toolbar：玻璃功能层，浮于内容上 */
+#bar{
+  position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;
+  height:56px;padding:0 20px;
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+  border-bottom:.5px solid var(--separator);
+}
+#bar .title{font-size:16px;font-weight:700}
+#bar .crumb{font-size:13px;color:var(--label-2)}
+#bar .crumb b{color:var(--label);font-weight:600}
+.segmented{
+  display:inline-flex;padding:2px;border-radius:9px;background:var(--fill-2);gap:2px;margin-left:8px;
+}
+.segmented button{
+  position:relative;min-height:28px;padding:0 14px;border:0;border-radius:7px;background:none;
+  color:var(--label);font:500 13px/1 var(--font);cursor:pointer;
+}
+.segmented button[aria-pressed="true"]{
+  background:var(--bg-elevated);box-shadow:0 1px 2px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.05);font-weight:600;
+}
+#bar .acts{margin-left:auto;display:flex;gap:8px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;min-width:34px;
+  padding:0 16px;border:0;border-radius:10px;font:600 14px/1 var(--font);cursor:pointer;
+  transition:transform .12s ease-out,opacity .12s;
+}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn--prominent{background:var(--accent-fill);color:#fff}
+.btn--tinted{background:var(--fill-2);color:var(--accent-text);font-weight:600}
+.btn--plain{background:none;color:var(--accent-text);font-weight:400}
+
+#scroll{flex:1;overflow:auto;padding-top:56px}
+/* 文档主体：内容层，延伸到工具栏下（玻璃下透出内容） */
+#doc{max-width:700px;margin:0 auto;padding:56px 48px 120px}
+#doc .eyebrow{font-size:12px;letter-spacing:.22em;color:var(--accent-text);font-weight:600;margin-bottom:10px}
+#doc h1{
+  font-family:var(--serif);font-size:31px;font-weight:600;line-height:1.45;letter-spacing:-.01em;
+  margin-bottom:8px;outline:none;
+}
+#doc .meta{
+  font-size:12.5px;color:var(--label-2);font-family:var(--mono);margin-bottom:36px;
+  padding-bottom:16px;border-bottom:.5px solid var(--separator);
+}
+.prose{font-family:var(--serif);font-size:17px;line-height:1.95;color:var(--label)}
+.prose .h1{font-size:22px;font-weight:700;margin:40px 0 16px;letter-spacing:.01em}
+.prose .h2{font-size:18px;font-weight:600;margin:28px 0 12px;color:var(--label)}
+.prose p{margin:14px 0;text-align:justify}
+.prose .quote{
+  margin:22px 0;padding:14px 18px;border-radius:12px;background:var(--fill-2);
+  border-left:3px solid var(--accent);color:var(--label-2);font-size:15.5px;
+}
+.prose ul{list-style:none;margin:14px 0}
+.prose li{position:relative;padding-left:22px;margin:8px 0}
+.prose li::before{content:"";position:absolute;left:6px;top:.68em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.prose figure{margin:26px 0;border-radius:var(--radius-m);overflow:hidden;border:.5px solid var(--separator)}
+.prose figure img{width:100%;display:block}
+.prose figcaption{padding:10px 16px;font-size:12px;color:var(--label-2);background:var(--fill-2)}
+.prose .code{
+  font-family:var(--mono);font-size:13.5px;background:var(--fill-2);border-radius:12px;
+  padding:16px 20px;margin:18px 0;white-space:pre;line-height:1.7;
+}
+#status{
+  position:absolute;bottom:0;left:0;right:0;z-index:5;height:32px;display:flex;align-items:center;gap:16px;
+  padding:0 20px;font-size:11.5px;color:var(--label-2);font-family:var(--mono);
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);
+  border-top:.5px solid var(--separator);
+}
+#status .r{margin-left:auto}
+
+/* ===== 右侧检查器：分组列表（内容层） ===== */
+#insp{overflow:auto;border-left:.5px solid var(--separator);padding:16px}
+.ihead{font-size:13px;font-weight:700;padding:4px 12px 12px}
+.list{background:var(--bg-elevated);border-radius:var(--radius-m);overflow:hidden;margin-bottom:22px}
+.lsec{font-size:12px;color:var(--label-2);padding:14px 14px 7px;letter-spacing:.03em}
+.row{
+  position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 14px;
+  border:0;background:none;width:100%;text-align:left;font:inherit;color:var(--label);cursor:pointer;
+}
+.row + .row::before{
+  content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--separator);
+}
+.row:hover{background:var(--fill-2)}
+.row .ic{
+  width:30px;height:30px;border-radius:8px;background:var(--fill-2);display:flex;align-items:center;
+  justify-content:center;flex:none;color:var(--accent-text);
+}
+.row .tx{font-size:14px;font-weight:500}
+.row .sub{font-size:11.5px;color:var(--label-2);margin-top:1px}
+.row .chev{margin-left:auto;color:var(--label-3);font-size:14px}
+.slotrow{display:flex;gap:12px;padding:10px 14px;min-height:44px;cursor:pointer;position:relative}
+.slotrow + .slotrow::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--separator)}
+.slotrow:hover{background:var(--fill-2)}
+.slotrow .thumb{
+  width:44px;height:44px;border-radius:9px;background:var(--fill-2);display:flex;align-items:center;
+  justify-content:center;font-family:var(--mono);font-size:10.5px;color:var(--label-2);flex:none;
+}
+.slotrow .tx{font-size:13.5px;font-weight:500}
+.slotrow .sub{font-size:11.5px;color:var(--label-2);margin-top:1px}
+.slotrow .st{margin-left:auto;font-size:11px;color:#34c759;align-self:center}
+.slotrow .st.todo{color:var(--label-3)}
+.pub{display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:44px;cursor:pointer;position:relative}
+.pub + .pub::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--separator)}
+.pub:hover{background:var(--fill-2)}
+.pub .pf{width:30px;height:30px;border-radius:8px;background:var(--fill-2);display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+.pub .tx{font-size:14px;font-weight:500}
+.pub .md{margin-left:auto;font-size:11.5px;color:var(--label-2)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div class="brand"><div class="mark">落</div><div class="nm">落纸</div></div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+      搜索
+    </div>
+    <div class="snav">
+      <div class="grp">创作</div>
+      <button class="sitem on"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8.5L19 7.5V21H6V3Z"/><path d="M14 3v5h5"/><path d="M9.5 13h5M9.5 17h5"/></svg>写作 <span class="cnt">12</span></button>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8.5 20h7M8 9l2.2 2.2L8 13.5M12.5 13.5h3.5"/></svg>讲稿 <span class="cnt">4</span></button>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.6" cy="9.4" r="1.8"/><path d="M3.5 17l4.8-4.5 4 3.7 3.4-3.1 4.8 4.3"/></svg>图库 <span class="cnt">86</span></button>
+      <div class="grp">思考</div>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.5-4.5"/><path d="M11 8.5v5M8.5 11h5"/></svg>调研 <span class="cnt">3</span></button>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V5.5M9.8 4.4a2.2 2.2 0 0 1 4.4 0"/><circle cx="9.2" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13" r="1.1" fill="currentColor" stroke="none"/></svg>Agent <span class="cnt">2</span></button>
+      <div class="grp">库</div>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4h4l2 2.5h8A1.5 1.5 0 0 1 20 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>资料</button>
+      <button class="sitem"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--bg-elevated)"/><circle cx="15" cy="17" r="2.2" fill="var(--bg-elevated)"/></svg>设置</button>
+    </div>
+    <div class="foot"><span class="led"></span>2 个 Agent 在线</div>
+  </div>
+
+  <div id="main">
+    <div id="bar">
+      <span class="crumb">写作 · <b>端侧大模型量化综述</b></span>
+      <div class="segmented">
+        <button aria-pressed="true">编辑</button><button aria-pressed="false">阅读</button><button aria-pressed="false">预览</button>
+      </div>
+      <div class="acts">
+        <button class="btn btn--tinted">转讲稿</button>
+        <button class="btn btn--prominent">AI 写作</button>
+      </div>
+    </div>
+    <div id="scroll">
+      <div id="doc">
+        <div class="eyebrow">QUANTIZATION · ON-DEVICE</div>
+        <h1>端侧大模型量化综述：在手机上跑大模型，难在哪里</h1>
+        <div class="meta">2,860 字 · 3 个图位 · 自动保存 11:42</div>
+        <div class="prose">
+          <div class="h1">一、为什么量化是端侧的生死线</div>
+          <p>把一个 70 亿参数的模型塞进 12GB 内存的手机，第一件事不是让模型变聪明，而是让它变小、变快、变得省电。这三件事对应的是同一组技术：量化。</p>
+          <div class="quote">内存带宽，而非算力，才是端侧推理真正的天花板——这也是量化最先被攻克的理由。</div>
+          <ul>
+            <li><b>隐私</b>：照片与对话不出设备，处理即焚。</li>
+            <li><b>延迟</b>：首 token 时延必须低于 300ms，人眼才觉得「即时」。</li>
+            <li><b>成本</b>：推理的边际成本趋近于零，能力才能普惠。</li>
+          </ul>
+          <figure>
+            <img src="../mockup/assets/style-tech-diagram.jpg" alt="端侧推理示意">
+            <figcaption>图 1 · 端侧推理的内存带宽瓶颈</figcaption>
+          </figure>
+          <div class="h2">1.2 权重与激活的分工</div>
+          <p>4bit 权重量化如今已是成熟工艺，平均精度损失控制在 2% 以内；真正困难的是激活值的动态范围——不同层的分布差异极大，一刀切的方案必然顾此失彼。</p>
+          <div class="code">W4A8: weight 4bit + activation 8bit
+  ↓ 精度损失 0.8% (W4A16: 1.9%)</div>
+        </div>
+      </div>
+    </div>
+    <div id="status">
+      <span>字数 2,860</span><span>已保存</span>
+      <span class="r">本地磁盘 · 落纸 v2</span>
+    </div>
+  </div>
+
+  <div id="insp">
+    <div class="ihead">写作检查器</div>
+    <div class="lsec">AI 工具</div>
+    <div class="list">
+      <button class="row"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h11l3 5-3 5H5V7Z"/><circle cx="8" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg></div><div><div class="tx">标题工坊</div><div class="sub">5 个候选标题</div></div><span class="chev">›</span></button>
+      <button class="row"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.4 4.6.5-3.4 3.1.9 4.6L12 13.4l-4 2.2.9-4.6-3.4-3.1 4.6-.5L12 3Z"/></svg></div><div><div class="tx">去 AI 味润色</div><div class="sub">逐段对照修改</div></div><span class="chev">›</span></button>
+      <button class="row"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M13 6l6 6-6 6"/></svg></div><div><div class="tx">续写本节</div><div class="sub">从光标处继续</div></div><span class="chev">›</span></button>
+      <button class="row"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="8.5"/></svg></div><div><div class="tx">合规体检</div><div class="sub">发布前风险词检查</div></div><span class="chev">›</span></button>
+    </div>
+    <div class="lsec">图位规划</div>
+    <div class="list">
+      <div class="slotrow"><div class="thumb">3:4</div><div><div class="tx">封面 · 端侧芯片</div><div class="sub">editorial 插画 · 已建议</div></div><span class="st">完成</span></div>
+      <div class="slotrow"><div class="thumb">16:9</div><div><div class="tx">插图 · 三角约束</div><div class="sub">tech-diagram</div></div><span class="st todo">待生成</span></div>
+      <div class="slotrow"><div class="thumb">16:9</div><div><div class="tx">尾图 · 展望</div><div class="sub">warm-film</div></div><span class="st todo">待生成</span></div>
+    </div>
+    <div class="lsec">发布</div>
+    <div class="list">
+      <div class="pub"><div class="pf">💬</div><span class="tx">公众号</span><span class="md">草稿</span></div>
+      <div class="pub"><div class="pf">📕</div><span class="tx">小红书</span><span class="md">3:4 卡片</span></div>
+      <div class="pub"><div class="pf">𝕏</div><span class="tx">X 线程</span><span class="md">API</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
