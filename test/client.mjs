@@ -15,8 +15,12 @@ function check(name, condition, detail = '') {
 }
 
 // Minimal React surface the module uses.
+// children 合并进 props.children（类组件 render 从 this.props.children 取）。
 const React = {
-  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+  createElement: (type, props, ...children) => {
+    const flat = children.flat()
+    return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }
+  },
   useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect: () => {},
   useCallback: (fn) => fn,
@@ -112,7 +116,14 @@ console.log('panel wiring (v2 五模块工作台)')
 function walk(node, out = [], depth = 0) {
   if (!node || typeof node !== 'object' || depth > 20) return out
   if (Array.isArray(node)) { node.forEach((n) => walk(n, out, depth + 1)); return out }
-  if (typeof node.type === 'function') return walk(node.type(node.props), out, depth + 1)
+  if (typeof node.type === 'function') {
+    // 类组件（ModuleBoundary）：new 后 render
+    if (node.type.prototype && typeof node.type.prototype.render === 'function') {
+      const instance = new node.type(node.props)
+      return walk(instance.render(), out, depth + 1)
+    }
+    return walk(node.type(node.props), out, depth + 1)
+  }
   if (node.type) out.push(node)
   walk(node.children, out, depth + 1)
   walk(node.props?.children, out, depth + 1)
@@ -123,7 +134,13 @@ function collectText(node, out = []) {
   if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
   if (Array.isArray(node)) { node.forEach((child) => collectText(child, out)); return out }
   if (typeof node !== 'object') return out
-  if (typeof node.type === 'function') return collectText(node.type(node.props), out)
+  if (typeof node.type === 'function') {
+    if (node.type.prototype && typeof node.type.prototype.render === 'function') {
+      const instance = new node.type(node.props)
+      return collectText(instance.render(), out)
+    }
+    return collectText(node.type(node.props), out)
+  }
   collectText(node.children, out)
   collectText(node.props?.children, out)
   if (node.props?.['aria-label']) out.push(String(node.props['aria-label']))

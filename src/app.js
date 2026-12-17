@@ -44,12 +44,16 @@ export function writeStoredSkin(storage, skinId) {
 
 /** 应用骨架的样式：只引用语义 token。 */
 export const APP_CSS = `
-.lz-app{display:grid;grid-template-columns:64px 1fr;height:100%;min-width:0;
+.lz-app{display:grid;grid-template-columns:64px 1fr;height:100%;max-height:100%;min-width:0;
+  /* 宿主容器可能不传高度：多重兜底保证工作台可见（min-height 撑开 + absolute 填满） */
+  min-height:420px;position:relative;
   background:var(--lz-bg);color:var(--lz-label);font-family:var(--lz-ui-font);
   font-size:14px;line-height:1.55}
+.lz-app,.lz-app *{box-sizing:border-box}
 .lz-rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;
   background:var(--lz-glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
   border-right:1px solid var(--lz-separator-soft);z-index:30}
+.lz-rail{position:sticky;top:0;height:100%;max-height:100vh;overflow-y:auto}
 .lz-rail-logo{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
   background:var(--lz-accent);color:var(--lz-bg-cell);font-size:17px;font-weight:600;margin-bottom:14px;
   font-family:var(--lz-content-font)}
@@ -110,6 +114,30 @@ function railIcon(id) {
 export function createAppShell(React, modules = {}, options = {}) {
   const { useState, useEffect, useRef, useCallback } = React
   const h = React.createElement
+
+  /**
+   * 模块级错误边界：任一模块渲染抛错时降级为占位卡，不再把整个面板打空白。
+   * 类组件写法：函数组件无法实现 componentDidCatch。
+   */
+  function ModuleBoundary(props) {
+    this.props = props
+  }
+  ModuleBoundary.prototype.state = { error: null }
+  ModuleBoundary.getDerivedStateFromError = (error) => ({ error })
+  ModuleBoundary.prototype.componentDidCatch = function (error) {
+    // 只在控制台留痕，不打断宿主。
+    try { console.warn('[luozhi] module render error:', error) } catch { /* 无 console 环境 */ }
+  }
+  ModuleBoundary.prototype.render = function () {
+    const { error } = this.state
+    if (error) {
+      return h('div', { className: 'lz-module', 'data-empty': 'true' },
+        h('h3', null, '模块暂时无法显示'),
+        h('p', null, String(error?.message ?? error)),
+      )
+    }
+    return this.props.children
+  }
 
   /** 应用骨架组件：路由 + 布局 + 皮肤。 */
   function AppShell({ module: initialModule = options.initialModule ?? 'write' }) {
@@ -172,15 +200,17 @@ export function createAppShell(React, modules = {}, options = {}) {
         ),
       ),
       h('main', { className: 'lz-main' },
-        Module
-          ? h(Module, { module })
-          : h('div', { className: 'lz-module', 'data-empty': 'true' },
-              h('h3', null, `${MODULE_META[module].label}模块`),
-              h('p', null, `${MODULE_META[module].en} 模块由后续版本填充；骨架与路由已就绪。`),
-            ),
+        h(ModuleBoundary, null,
+          Module
+            ? h(Module, { module })
+            : h('div', { className: 'lz-module', 'data-empty': 'true' },
+                h('h3', null, `${MODULE_META[module].label}模块`),
+                h('p', null, `${MODULE_META[module].en} 模块由后续版本填充；骨架与路由已就绪。`),
+              ),
+        ),
       ),
     )
   }
 
-  return { AppShell, MODULE_IDS, MODULE_META }
+  return { AppShell, ModuleBoundary, MODULE_IDS, MODULE_META }
 }

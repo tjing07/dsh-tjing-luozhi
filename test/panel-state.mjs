@@ -76,7 +76,11 @@ function createRuntime() {
     if (!dead) render()
   }
 
-  React.createElement = (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) })
+  // children 合并进 props.children（类组件 ModuleBoundary 的 render 从 this.props.children 取）。
+  React.createElement = (type, props, ...children) => {
+    const flat = children.flat(Infinity)
+    return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }
+  }
 
   React.useState = (initial) => {
     const index = cursor++
@@ -136,6 +140,11 @@ function createRuntime() {
     if (typeof node === 'string' || typeof node === 'number') return node
     if (Array.isArray(node)) return node.map((child) => renderNode(child, parentPath))
     if (typeof node.type === 'function') {
+      // 类组件（ModuleBoundary）：实例化后 render 其 children。
+      if (node.type.prototype && typeof node.type.prototype.render === 'function') {
+        const instance = new node.type(node.props ?? {})
+        return renderNode(instance.render(), parentPath)
+      }
       const name = node.type.name || 'component'
       const key = `${parentPath}|${name}`
       const seen = counts.get(key) ?? 0

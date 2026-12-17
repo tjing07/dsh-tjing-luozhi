@@ -13,7 +13,11 @@ function check(name, condition, detail = '') {
 }
 
 const React = {
-  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
+  // 真语义：children 合并进 props.children（类组件 render 从 this.props.children 取）。
+  createElement: (type, props, ...children) => {
+    const flat = children.flat()
+    return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }
+  },
   useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect: () => {},
   useCallback: (fn) => fn,
@@ -55,7 +59,13 @@ const { GalleryModule, GalleryView } = createGalleryModule(React, { api })
 function collect(node, out = []) {
   if (!node || typeof node !== 'object') return out
   if (Array.isArray(node)) { node.forEach((child) => collect(child, out)); return out }
-  if (typeof node.type === 'function') return collect(node.type(node.props), out)
+  if (typeof node.type === 'function') {
+    if (node.type.prototype && typeof node.type.prototype.render === 'function') {
+      const instance = new node.type(node.props)
+      return collect(instance.render(), out)
+    }
+    return collect(node.type(node.props), out)
+  }
   if (node.type) out.push(node)
   collect(node.children, out)
   if (node.props?.children) collect(node.props.children, out)
