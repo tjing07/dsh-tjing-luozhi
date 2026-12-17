@@ -15,3 +15,6 @@ coverage/
 .tmp/
 .DS_Store
 Thumbs.db
+
+# 设计原型的配图素材（生成图不入库）
+design/mockup/assets/
