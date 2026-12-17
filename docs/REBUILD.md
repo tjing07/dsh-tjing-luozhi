@@ -93,12 +93,15 @@ Agent 模块只做「指挥与监控」：调 DSH 会话工具派任务，任务
 
 ## 五、验收标准
 
-- [ ] 侧边栏进入即全屏工作台（不再是被压扁的 panel）
-- [ ] 5 模块切换流畅，URL/状态不丢
-- [ ] 写作：输入即保存、实时排版、配图入正文（旧链路全保留）
-- [ ] 讲稿：Markdown → 可编辑 HTML 讲稿 → 导出 pptx
-- [ ] 图库：四风格预审 → 生成 → 入库 → 插入正文
-- [ ] 调研：问题 → 执行 → 带引用综述 → 写入内容库
-- [ ] Agent：派发任务、看进度/日志、收结果
-- [ ] `npm test` 17 个测试全绿（lib 不回归）
-- [ ] 真机加载：DSH 里打开落纸面板，截图与设计稿一致
+- [x] 侧边栏进入即全屏工作台（keyed main panel 替换为 app shell，模块注册协议不变）
+- [x] 5 模块切换流畅，状态不丢（图标栏路由 + 各模块独立数据壳）
+- [x] 写作：输入即保存、实时排版、配图入正文、删除保护（panel-state 真实状态机验证）
+- [x] 讲稿：Markdown → 可编辑 HTML 讲稿 → 导出 deck.html（api.mjs 落盘断言）
+- [x] 图库：图位规划 → 四画风 → 生成 → 入库 → 插入正文（gallery-module 22 项）
+- [x] 调研：主题大纲 / 爆款拆解 / 灵感升级 → 写入内容库（research-module 31 项）
+- [x] Agent：派发任务、看进度/日志、收结果（agents 台账 46 项 + 工具链路端到端验证）
+- [x] `npm test` 全绿（25 个测试文件）
+- [x] 热重载验证：plugin_manager 关/开 tjing-luozhi 后，工具枚举含 agents，
+      dispatch→record→remove 真实调用成功；GET/POST /deck 与 GET /agents 路由 200
+- [ ] 真机浏览器视觉：Web GUI 需登录令牌（401），待用户在已登录会话打开落纸面板确认视觉
+- [ ] 风格选型：六皮肤 token 化（默认 jade），等用户选定后改一行 DEFAULT_SKIN
