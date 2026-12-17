@@ -1,58 +1,73 @@
-# Luo Zhi (dsh-tjing-luozhi)
+# 落纸 (dsh-tjing-luozhi)
 
-Write Markdown, typeset it, illustrate it, and publish it — inside DSH.
+Write Markdown in DSH, then typeset, illustrate, deck, research, and dispatch agents — one workbench.
 
-A minimal single-column writing desk: the bundled CodeMirror 6 editor styles headings, emphasis, lists, quotes and code in place, inactive lines conceal syntax, and moving the caret back reveals it. The `…` menu opens typeset preview, AI illustrations, publishing, delete and settings. Notes live on disk and edits are written back automatically.
+## v2 Workbench
 
-See [docs/PRODUCT.zh.md](docs/PRODUCT.zh.md) for capabilities and verified boundaries.
+Five modules switch from the left icon rail; the skin menu (top right) swaps six design languages live:
+
+| Module | What it does |
+|---|---|
+| **Write** | Three columns: post list / live-preview editor / inspector. Autosave 0.8s after typing; editor never remounts on id change. Inspector holds AI tools and image-slot planning |
+| **Deck** | Markdown structure becomes a slide outline (title/section/bullets/quote/code/table), filmstrip per-slide preview, eight themes, exports a standalone HTML deck |
+| **Gallery** | Plans cover + inline slots from your headings, four visual styles re-derive prompts, one click inserts into the article |
+| **Research** | Topic outlines, viral-article teardowns, idea inbox promotion — all output lands in the library |
+| **Agents** | Task ledger + dispatch prompts: write a goal, pick a role (write/research/image/deck), paste the prompt into a conversation; the executing agent reports back via `agents op=record` |
+
+See [PRODUCT.zh.md](docs/PRODUCT.zh.md) for capabilities and limits, [REBUILD.md](docs/REBUILD.md) for the v2 architecture.
 
 ## Install
 
-In DSH open **Plugins** > **Add plugin** and point it at this directory, or call `plugin_manager` `install_bundle` with the absolute path.
+On the DSH **Plugins** page choose "Add plugin" with this directory's absolute path, or point `plugin_manager` `install_bundle` here.
 
-## Panels
+After changing `client.js` or `index.js`, reload the plugin (disable and re-enable it in Plugins, or restart DSH).
 
-| Entry | Purpose |
+## Tool actions
+
+| action | What it does |
 |---|---|
-| Typeset preview… | WeChat / Xiaohongshu / X / Toutiao / Douyin / blog layouts, three WeChat themes, one-click copy |
-| AI illustrations… | Offline covers (three styles, export PNG), image plan, external image generation |
-| Publish… | WeChat draft, X thread, publish packages for the rest |
-| Settings… | note directory, image API, WeChat and X accounts |
+| `platforms` | Platform rules: limits, images, delivery |
+| `list` / `read` | List library / read one post |
+| `create` / `update` | Create / patch title, body, tags, status |
+| `render` / `preview` | Platform variants / openable preview pages |
+| `images` | Slot planning, offline covers, AI generation, anchored insert |
+| `publish` | Export bundle or call configured platform APIs (`dryRun` rehearses) |
+| `agents` | Agent task ledger (`op`: dispatch / list / read / record / remove) |
+| `ideas` / `viral` / `assistant` / `metrics` | Ideas / teardowns / writing assistant / metrics |
+| `trash` | Recoverable archive, never hard-deleted |
+| `settings` | Storage path and account status |
 
-## Tool
+## Skins
 
-| action | purpose |
-|---|---|
-| `platforms` | platform limits: title/body length, image count, delivery |
-| `list` / `read` | list posts / read one post |
-| `create` / `update` | create or change title, body, tags, status |
-| `render` / `preview` | write platform variants / browser preview pages |
-| `images` | image plan, offline cover, AI generation (`op`: plan / cover / generate) |
-| `publish` | build publish packages or call configured platform APIs (`dryRun` for a rehearsal) |
-| `trash` | move into the recoverable backup, never delete permanently |
-| `settings` | report the save directory and account status |
+Six token-based design languages (`src/design-tokens.js`), switchable and remembered:
+
+Study (paper & ink) / Atelier (dark studio) / Frameless (minimal) / macOS Daylight / **Jade (default)** / Warm Paper.
+
+Change the default by editing `DEFAULT_SKIN` in `src/design-tokens.js`.
 
 ## Library
 
-`~/.dsh/luozhi` by default; override with `LUOZHI_HOME`, `LUOZHI_POSTS` or `LUOZHI_CONFIG`.
+Default `~/.dsh/luozhi`, overridable via `LUOZHI_HOME`, `LUOZHI_POSTS`, `LUOZHI_CONFIG`.
 
 ```
 ~/.dsh/luozhi/
-  settings.json        local settings (directory, image API, accounts)
+  settings.json        local config (path, image API, accounts)
   posts/<id>/
     post.md            single source of truth
     assets/            covers and illustrations
-    variants/          derived files, rebuildable
-    publish/           publish packages (captions, images, notes)
-  trash/               recoverable backups
+    variants/          derived files (deck.html, platform versions)
+    publish/           bundles (copy + images + notes)
+  agents.json          agent task ledger
+  teardowns.json       viral teardown history
+  trash/               recoverable archive
 ```
 
-## Develop
+## Development
 
 ```bash
 npm ci --ignore-scripts
-npm run build        # emits the self-contained client.js artifact
-npm test             # 13 suites: editor, config, images, publish, API, panels, Host
+npm run build          # bundles src into client.js
+npm test               # 25 test files: editor, design system, modules, API, host, state machine
 ```
 
 ## License
