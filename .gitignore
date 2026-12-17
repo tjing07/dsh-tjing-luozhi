@@ -20,3 +20,9 @@ Thumbs.db
 design/mockup/assets/
 design/rewrite/deck-preview/
 shell-check.html
+
+# 本地浏览器验证产物
+write-check.html
+write-check-bundle.js
+build-write-check.mjs
+write-check-entry.js
