@@ -105,7 +105,7 @@ check('响应式断点', css.includes('max-width: 1100px') && css.includes('max-
 
 console.log('app shell integration')
 const modules = { write: WriteModule }
-const shell = createAppShell(React, modules, { storage: storageShim })
+const shell = createAppShell(React, modules, { storage: storageShim, initialModule: 'write' })
 const shellTree = shell.AppShell({})
 const shellNodes = collect(shellTree)
 check('骨架挂载写作模块', shellNodes.some((node) => node.props?.className === 'lz-write'))

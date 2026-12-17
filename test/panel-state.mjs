@@ -255,12 +255,13 @@ function createMount({ storage, fetcher }) {
   globalThis.window.localStorage = storage
   globalThis.fetch = fetcher
   const runtime = createRuntime()
-  const module = spec.factory((name) => {
-    if (name === 'react') return runtime.React
-    throw new Error(`unexpected require(${JSON.stringify(name)})`)
-  })
-  let Panel = null
-  module.apply({
+const module = spec.factory((name) => {
+  if (name === 'react') return runtime.React
+  throw new Error(`unexpected require(${JSON.stringify(name)})`)
+})
+// v2 默认模块是 home；面板状态测试聚焦写作模块，挂载后切换过去。
+let Panel = null
+module.apply({
     slots: {
       inject: (name, run) => run(),
       register: (options, component) => {
@@ -273,6 +274,8 @@ function createMount({ storage, fetcher }) {
   })
   assert.equal(typeof Panel, 'function', 'main panel registered')
   runtime.mount(Panel)
+  // v2 默认模块是 home；面板状态测试聚焦写作模块，挂载后点「写作」切过去。
+  nodes(runtime.tree).find((node) => node.type === 'button' && node.props?.['aria-label'] === '写作')?.props?.onClick?.()
   return { runtime, Panel }
 }
 

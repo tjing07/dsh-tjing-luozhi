@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>落纸 v2 · 宿主等价验证（主页/全屏/皮肤/讲稿）</title>
+<script type="importmap">
+{ "imports": { "react": "/verify/vendor/react.js" } }
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#1a1d24;font-family:system-ui,sans-serif}
+#panel-root{height:100vh;width:100vw}
+</style>
+</head>
+<body>
+<div id="panel-root"></div>
+<script>
+window.__ModuleLoader__ = { load(spec) { window.__lastSpec = spec } };
+</script>
+<script src="/verify/__luozhi_client_iife.js"></script>
+<script type="module">
+const dom = await import('/verify/vendor/react-dom-client.js')
+const React = dom.ReactShared
+const { createRoot } = dom
+
+const API = '/api/luozhi'
+async function noteRequestSafe(path, options) {
+  const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options, headers: { accept: 'application/json', ...(options?.headers ?? {}) } })
+  let body
+  try { body = await response.json() } catch { }
+  if (!response.ok) throw new Error(body?.error || `请求失败（HTTP ${response.status}）`)
+  return body
+}
+const api = {
+  get: (path) => noteRequestSafe(`${API}${path}`),
+  post: (path, body) => noteRequestSafe(`${API}${path}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-luozhi-request': '1' }, body: JSON.stringify(body),
+  }),
+}
+
+const errors = []
+window.addEventListener('error', (e) => errors.push('onerror: ' + e.message))
+window.addEventListener('unhandledrejection', (e) => errors.push('rejection: ' + String(e.reason).slice(0, 120)))
+
+const spec = window.__lastSpec
+if (!spec) errors.push('spec 未注册')
+else {
+  const mod = spec.factory((name) => (name === 'react' ? React : undefined))
+  let Panel = null
+  mod.apply({
+    slots: { inject: (n, run) => run(), register: (o, c) => { if (o.name === 'main') Panel = c; return () => {} } },
+    locale: { register: () => () => {}, bind: () => (k) => k },
+    effect: (fn) => { const c = fn(); return typeof c === 'function' ? c : () => {} },
+  })
+  if (Panel) createRoot(document.getElementById('panel-root')).render(React.createElement(Panel, {}))
+  else errors.push('main panel 未注册')
+}
+window.__verifyErrors = errors
+</script>
+</body>
+</html>

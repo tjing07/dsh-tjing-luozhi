@@ -26,3 +26,7 @@ write-check.html
 write-check-bundle.js
 build-write-check.mjs
 write-check-entry.js
+
+# 验证产物
+verify/vendor/
+verify/__luozhi_client_iife.js

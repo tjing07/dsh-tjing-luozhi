@@ -31,7 +31,7 @@ check('token 是合法 CSS 值', SKIN_IDS.every((id) => Object.values(SKIN_TOKEN
 console.log('resolveSkin')
 const jadeLight = resolveSkin('jade', 'light')
 check('指定 light', jadeLight.mode === 'light' && jadeLight.skin.id === 'jade')
-check('指定 dark', resolveSkin('jade', 'dark').mode === 'dark' && resolveSkin('jade', 'dark').values.bgCell === '#0d1512')
+check('指定 dark', resolveSkin('jade', 'dark').mode === 'dark' && resolveSkin('jade', 'dark').values.bgCell === '#0e1613')
 check('未知皮肤回落默认', resolveSkin('nonexistent', 'light').skin.id === DEFAULT_SKIN)
 check('无 window 的 auto 回落 light', resolveSkin('jade', 'auto').mode === 'light')
 
@@ -70,7 +70,7 @@ const modules = {
 const { AppShell, MODULE_IDS: ROUTES } = createAppShell(React, modules, { storage, initialModule: 'write' })
 const tree = AppShell({})
 check('骨架可渲染', Boolean(tree))
-check('五模块路由', ROUTES.length === 5 && ['write', 'deck', 'gallery', 'research', 'agents'].every((id) => ROUTES.includes(id)))
+check('六模块路由（含主页）', ROUTES.length === 6 && ['home', 'write', 'deck', 'gallery', 'research', 'agents'].every((id) => ROUTES.includes(id)))
 
 function collect(node, out = []) {
   if (!node || typeof node !== 'object') return out
@@ -82,13 +82,13 @@ function collect(node, out = []) {
 }
 const nodes = collect(tree)
 const railButtons = nodes.filter((node) => node.props?.className === 'lz-rail-btn')
-check('图标栏 6 个按钮（5 模块 + 皮肤）', railButtons.length === 6, `got ${railButtons.length}`)
+check('图标栏 7 个按钮（5 模块 + 全屏 + 皮肤）', railButtons.length === 7, `got ${railButtons.length}`)
 const skinOptions = nodes.filter((node) => node.props?.className === 'lz-skin-opt')
 check('皮肤菜单 6 项', skinOptions.length === 6)
 const icons = nodes.filter((node) => node.props?.viewBox === '0 0 24 24')
 check('图标全部带无障碍属性', icons.length >= 6 && icons.every((node) => node.props['aria-hidden'] === true))
 const labeled = railButtons.filter((node) => node.props['aria-label'])
-check('图标按钮有 aria-label', labeled.length === 6)
+check('图标按钮有 aria-label', labeled.length === 7)
 check('样式引用语义 token', APP_CSS.includes('var(--lz-bg)') && APP_CSS.includes('var(--lz-accent)'))
 check('样式无硬编码颜色', !/#[0-9a-fA-F]{3,8}\b/.test(APP_CSS.replace(/viewBox|svg/g, '')))
 check('无障碍：reduced-motion 与 reduced-transparency', APP_CSS.includes('prefers-reduced-motion') && APP_CSS.includes('prefers-reduced-transparency'))
@@ -96,7 +96,7 @@ check('focus-visible 焦点环', APP_CSS.includes(':focus-visible'))
 
 console.log('unknown module fallback')
 const noModules = {}
-const bare = createAppShell(React, noModules, { storage }).AppShell({})
+const bare = createAppShell(React, noModules, { storage, initialModule: 'write' }).AppShell({})
 const bareNodes = collect(bare)
 check('空模块显示占位', bareNodes.some((node) => node.props?.['data-empty'] === 'true'))
 

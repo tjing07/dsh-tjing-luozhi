@@ -84,11 +84,12 @@ export function createDeckModule(React, deps) {
   const { api } = deps
 
   /** 已加载数据的视图：DeckModule 负责拉数据，DeckView 只管渲染（可独立测试）。 */
-  function DeckView({ deck, active = 0, theme = 'ink', notice = '', saving = false, onActive, onTheme, onSave }) {
+  function DeckView({ deck, active = 0, theme = 'ink', notice = '', saving = false, posts = [], postId = '', onActive, onTheme, onSave, onPost }) {
     const slides = deck?.slides ?? []
     const current = slides[active]
     const kindLabel = KIND_LABELS[current?.kind] ?? current?.kind ?? ''
     const setActive = (index) => onActive?.(index)
+    const currentPost = posts.find((p) => p.id === postId)
 
     return h('div', { className: 'lz-deck' },
       h('style', null, DECK_CSS),
@@ -96,6 +97,14 @@ export function createDeckModule(React, deps) {
       h('aside', { className: 'lz-deck-strip', 'aria-label': '幻灯列表' },
         h('div', { className: 'lz-deck-strip-head' },
           h('b', null, '幻灯'), h('span', { className: 'n' }, String(slides.length)),
+          posts.length ? h('select', {
+            value: postId, onChange: (e) => onPost?.(e.target.value),
+            style: { border: '1px solid var(--lz-separator-soft)', borderRadius: 8, background: 'var(--lz-bg)', color: 'var(--lz-label)', fontSize: 11.5, padding: '4px 6px', maxWidth: 150, marginLeft: 'auto' },
+            'aria-label': '切换文章',
+            title: currentPost?.title ?? '切换文章',
+          },
+            posts.map((p) => h('option', { key: p.id, value: p.id }, p.title || '未命名')),
+          ) : null,
         ),
         h('div', { className: 'lz-deck-film', role: 'listbox', 'aria-label': '幻灯' },
           slides.map((slide, index) => h('button', {
@@ -120,6 +129,7 @@ export function createDeckModule(React, deps) {
       h('div', { className: 'lz-deck-stage' },
         h('div', { className: 'lz-deck-bar' },
           h('span', { className: 'crumb' }, deck.meta?.title || '讲稿'),
+          h('span', { style: { fontSize: '11px', color: 'var(--lz-label-3)', whiteSpace: 'nowrap' } }, '左侧选页 · 右侧换主题 · 下方导出 HTML'),
           h('span', { className: 'sp' }),
           h('button', {
             className: 'lz-btn lz-btn--tinted', type: 'button',
@@ -246,9 +256,22 @@ export function createDeckModule(React, deps) {
         h('style', null, DECK_CSS),
         h('h3', null, '正在生成讲稿…'),
         h('p', null, postId ? '从 Markdown 结构推导幻灯大纲' : '先写一篇文章，再来生成讲稿'),
+        posts.length ? h('div', { style: { marginTop: 18, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center' } },
+          h('span', { style: { fontSize: 12, color: 'var(--lz-label-3)' } }, '选择文章：'),
+          h('select', {
+            value: postId, onChange: (e) => setPostId(e.target.value),
+            style: { border: '1px solid var(--lz-separator)', borderRadius: 9, background: 'var(--lz-bg-cell)', color: 'var(--lz-label)', padding: '7px 10px', fontSize: 13 },
+            'aria-label': '选择要生成讲稿的文章',
+          },
+            posts.map((p) => h('option', { key: p.id, value: p.id }, `${p.title}（${p.chars ?? '?'} 字）`)),
+          ),
+        ) : null,
       )
     }
-    return h(DeckView, { deck, active, theme, notice, saving, onActive: setActive, onTheme: setTheme, onSave: saveDeck })
+    return h(DeckView, {
+      deck, active, theme, notice, saving, posts, postId,
+      onActive: setActive, onTheme: setTheme, onSave: saveDeck, onPost: setPostId,
+    })
   }
 
   return { DeckModule, DeckView, DECK_THEMES, KIND_LABELS }
