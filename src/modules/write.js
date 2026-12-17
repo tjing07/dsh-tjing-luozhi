@@ -114,8 +114,36 @@ export function createWriteModule(React, deps) {
 
   const storageOrNull = () => storage ?? null
 
+  /** 删除确认对话框：原生 dialog，焦点默认落在「取消」。 */
+  function DeleteDialog({ target, busy, error, onCancel, onConfirm }) {
+    const dialogRef = useRef(null)
+    const labelId = `lz-delete-title-${target.note.id}`
+    const helpId = `lz-delete-help-${target.note.id}`
+    useEffect(() => {
+      const dialog = dialogRef.current
+      dialog?.showModal?.()
+      return () => dialog?.close?.()
+    }, [])
+    return h('dialog', {
+      ref: dialogRef, 'aria-labelledby': labelId, 'aria-describedby': helpId,
+      onCancel: (event) => { event.preventDefault(); if (!busy) onCancel() },
+      style: 'border:1px solid var(--lz-separator);border-radius:14px;padding:22px;width:min(400px,90%);background:var(--lz-bg-cell);color:var(--lz-label);font:inherit',
+    },
+      h('h3', { id: labelId, style: 'margin:0 0 12px;font-size:15px' }, '删除这篇笔记？'),
+      h('p', { style: 'margin:0 0 6px;font-size:13px' }, target.note.title || target.note.body?.split('\n')[0]?.slice(0, 60) || '未命名笔记'),
+      h('p', { id: helpId, style: 'margin:0 0 12px;font-size:12px;color:var(--lz-label-2)' }, target.libraryNote
+        ? '内容库原文、附件与当前浏览器草稿将移到本机回收备份，不会永久销毁。'
+        : '这篇本机草稿将移到当前浏览器的回收备份，不会永久销毁。'),
+      error ? h('p', { role: 'alert', style: 'margin:0 0 12px;font-size:12px;color:#b0483d' }, error) : null,
+      h('div', { style: 'display:flex;justify-content:flex-end;gap:8px' },
+        h('button', { className: 'lz-btn', type: 'button', disabled: busy, autoFocus: true, onClick: onCancel }, '取消'),
+        h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', disabled: busy, onClick: onConfirm }, busy ? '正在移入备份…' : '删除笔记'),
+      ),
+    )
+  }
+
   /** 编辑器：换笔记重挂（key 计数器），自动保存换 id 不重挂。 */
-  function Editor({ post, onChange, notice, saving, onSave }) {
+  function Editor({ post, onChange, notice, saving, onSave, onDelete, canDelete }) {
     const bodyRef = useRef(null)
     const viewRef = useRef(null)
     const currentPost = useRef(post)
@@ -168,6 +196,11 @@ export function createWriteModule(React, deps) {
         h('span', { className: 'crumb' }, post.title || '未命名'),
         h('span', { className: 'd' }, `${[...post.body].length} 字`),
         h('span', { className: 'sp' }),
+        h('button', {
+          className: 'lz-btn', type: 'button', 'aria-label': '删除笔记', title: '删除笔记',
+          disabled: !canDelete, onClick: onDelete,
+          style: 'border:1px solid var(--lz-separator-soft);color:var(--lz-label-2)',
+        }, '删除'),
         h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: () => onChange(post) }, '转讲稿'),
         h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', onClick: onSave, disabled: saving }, saving ? '保存中…' : 'AI 写作'),
       ),
@@ -367,6 +400,60 @@ export function createWriteModule(React, deps) {
       setNotice('')
     }
 
+    // 删除：先备份浏览器草稿，磁盘笔记移回收站，确认失败时原文保留。
+    const [deleteTarget, setDeleteTarget] = useState(null)
+    const [deleteBusy, setDeleteBusy] = useState(false)
+    const [deleteError, setDeleteError] = useState('')
+    const deleteInFlight = useRef(false)
+    const requestDelete = () => {
+      setDeleteError('')
+      setDeleteTarget({ note: editorPost, libraryNote: !removedIds.current.has(editorPost.id) && isLibraryNote(editorPost, posts) })
+    }
+    const confirmDelete = async () => {
+      if (!deleteTarget || deleteInFlight.current) return
+      deleteInFlight.current = true
+      setDeleteBusy(true)
+      setDeleteError('')
+      openSequence.current += 1
+      // 先停掉待写的自动保存，避免删除之后又被写回一篇。
+      dirty.current = false
+      cancelPending()
+      await saveQueue.current
+      const { note, libraryNote } = deleteTarget
+      let diskMoved = false
+      try {
+        const s = storageOrNull()
+        backupDraft(s, note)
+        if (libraryNote) {
+          const result = await api.post('/trash', { id: note.id })
+          if (result.ok !== true || result.id !== note.id || result.trashed !== true)
+            throw new Error('删除接口未确认笔记已移入备份；保留本机草稿。')
+          diskMoved = true
+          removedIds.current.add(note.id)
+          if (alive.current) setPosts((current) => current.filter((post) => post.id !== note.id))
+        }
+        removeDraft(s, note.id)
+        // 删掉的就是「上次打开」的那篇：别让它下次开机再被恢复出来。
+        if (readLastActive(s) === note.id) clearLastActive(s)
+        if (!alive.current) return
+        setDrafts((current) => { const next = { ...current }; delete next[note.id]; return next })
+        volatileDrafts.current.delete(note.id)
+        showNote(blankNote())
+        setNotice('已移到本机回收备份')
+        setDeleteTarget(null)
+        setError('')
+      } catch (caught) {
+        if (!alive.current) return
+        if (diskMoved) {
+          setDeleteTarget({ note: { ...note, libraryNote: false }, libraryNote: false })
+          setDeleteError('内容库笔记已移入备份，但浏览器草稿未能移除；当前内容仍保留，可重试删除本机草稿。')
+        } else setDeleteError(String(caught?.message ?? caught))
+      } finally {
+        deleteInFlight.current = false
+        if (alive.current) setDeleteBusy(false)
+      }
+    }
+
     // 检查器：图位规划 + AI 工具（M3 接入真实数据前先静态占位）。
     const rows = new Map(posts.map((post) => [post.id, post]))
     Object.values(drafts).forEach((post) => rows.set(post.id, post))
@@ -408,8 +495,11 @@ export function createWriteModule(React, deps) {
         error,
         h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: loadPosts }, '重试'),
       ) : h(Editor, {
-        key: editorKey, post: editorPost, onChange: change, notice, saving, onSave: saveToLibrary,
+        key: editorKey, post: editorPost, onChange: change, notice, saving, onSave: saveToLibrary, onDelete: requestDelete,
+        canDelete: Boolean(editorPost.title || editorPost.body || rows.has(editorPost.id)),
       }),
+      deleteTarget ? h(DeleteDialog, { target: deleteTarget, busy: deleteBusy, error: deleteError,
+        onCancel: () => { if (!deleteInFlight.current) setDeleteTarget(null) }, onConfirm: confirmDelete }) : null,
       h('aside', { className: 'lz-write-insp', 'aria-label': '写作检查器' },
         h('h4', null, '检查器'),
         h('div', { className: 'lz-insp-sec' }, 'AI 工具'),

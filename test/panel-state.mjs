@@ -2,7 +2,7 @@
  * 面板状态测试：用会真正更新状态的迷你 React（hooks 有独立 cell、setState 触发重渲染、
  * useEffect 按依赖执行）把真实 LuozhiPanel 挂起来，模拟「点列表、打字、刷新页面」。
  *
- * test/panels.mjs 只证明组件能渲染；这一层证明「切走再回来还停在同一篇笔记」。
+ * test/write-module.mjs 只证明组件能渲染；这一层证明「切走再回来还停在同一篇笔记」。
  * 编辑器换成不碰 DOM 的桩，其余代码都是 src/client.js 的原文。
  * 运行：node test/panel-state.mjs
  */
@@ -279,8 +279,8 @@ function nodes(node, out = []) {
 
 const find = (runtime, predicate) => nodes(runtime.tree).find(predicate)
 const byClass = (runtime, className) => nodes(runtime.tree).filter((node) => node.props?.className === className)
-const titleOf = (runtime) => byClass(runtime, 'lz-editor-title')[0]?.props?.value
-const rowsOf = (runtime) => byClass(runtime, 'lz-item')
+const titleOf = (runtime) => byClass(runtime, 'lz-write-title')[0]?.props?.value
+const rowsOf = (runtime) => byClass(runtime, 'lz-write-item')
 const activeRow = (runtime) => rowsOf(runtime).find((row) => row.props?.['data-active'] === 'true')?.props?.key
 const textOf = (node, out = []) => {
   if (node === null || node === undefined || node === true || node === false) return out
@@ -342,7 +342,7 @@ console.log('首屏恢复：内容库笔记')
   check('向 Host 取回了上次那篇', api.calls.some((call) => call.path.includes('/post?id=note-2')))
   check('标题是上次那篇而不是空白', titleOf(mount.runtime) === '第二篇', String(titleOf(mount.runtime)))
   check('列表里该行是选中态', activeRow(mount.runtime) === 'note-2', String(activeRow(mount.runtime)))
-  check('字数是正文长度', noticeOf(mount.runtime).includes('6 字'), noticeOf(mount.runtime))
+  check('字数是正文长度', byClass(mount.runtime, 'lz-write-bar')[0] ? textOf(byClass(mount.runtime, 'lz-write-bar')[0]).join('').includes('6 字') : false, 'bar 字数')
   mount.runtime.unmount()
 }
 
@@ -361,15 +361,12 @@ console.log('切篇与刷新')
   check('首次打开是空白新笔记', titleOf(mount.runtime) === '', String(titleOf(mount.runtime)))
   check('空白新笔记不写「上次打开」', storage.getItem('luozhi:last-active') === null, String(storage.getItem('luozhi:last-active')))
 
-  clickButton(mount.runtime, '文章列表')
-  await flush()
-  check('列表展开', byClass(mount.runtime, 'lz-list')[0]?.props?.hidden === false)
-
   clickRow(mount.runtime, 'note-b')
   await flush()
   check('切到 B 篇', titleOf(mount.runtime) === 'B 篇', String(titleOf(mount.runtime)))
   check('记住点的是 B 篇', storage.getItem('luozhi:last-active') === 'note-b', String(storage.getItem('luozhi:last-active')))
   check('高亮跟着走', activeRow(mount.runtime) === 'note-b', String(activeRow(mount.runtime)))
+  check('v2 列表常驻可见', byClass(mount.runtime, 'lz-write-list').length === 1)
   mount.runtime.unmount()
 
   const reopened = createMount({ storage, fetcher: api.fetcher })
@@ -387,10 +384,9 @@ console.log('新建笔记')
   const api = createApi({ posts: [note('note-2', '第二篇')], bodies: { 'note-2': note('note-2', '第二篇', '正文') } })
   const mount = createMount({ storage, fetcher: api.fetcher })
   await flush()
-  clickButton(mount.runtime, '新建笔记')
+  clickButton(mount.runtime, '新建')
   await flush()
   check('编辑器清空', titleOf(mount.runtime) === '', String(titleOf(mount.runtime)))
-  check('新建后列表收起', byClass(mount.runtime, 'lz-list')[0]?.props?.hidden === true)
   check('空白笔记没有顶掉记忆', storage.getItem('luozhi:last-active') === 'note-2', String(storage.getItem('luozhi:last-active')))
   mount.runtime.unmount()
 
@@ -411,7 +407,7 @@ console.log('打字自动保存')
   })
   const mount = createMount({ storage, fetcher: api.fetcher })
   await flush()
-  const titleInput = byClass(mount.runtime, 'lz-editor-title')[0]
+  const titleInput = byClass(mount.runtime, 'lz-write-title')[0]
   assert.ok(titleInput, 'title input rendered')
   titleInput.props.onChange({ target: { value: '刚写的一篇' } })
   await flush()
@@ -442,7 +438,7 @@ console.log('上次那篇已不存在')
   const api = createApi({ posts: [] })
   const mount = createMount({ storage, fetcher: api.fetcher })
   await flush()
-  check('不弹错误横幅', byClass(mount.runtime, 'lz-note-error').length === 0)
+  check('不弹错误横幅', byClass(mount.runtime, 'lz-write-empty').length === 0)
   check('编辑器空白而不是崩', titleOf(mount.runtime) === '', String(titleOf(mount.runtime)))
   check('清掉了失效的记忆', storage.getItem('luozhi:last-active') !== 'note-gone', String(storage.getItem('luozhi:last-active')))
   mount.runtime.unmount()
@@ -456,11 +452,11 @@ console.log('浏览器存储不可用')
   const api = createApi({ posts: [note('note-a', 'A 篇')], bodies: { 'note-a': note('note-a', 'A 篇', 'A 正文') } })
   const mount = createMount({ storage: BROKEN_STORAGE, fetcher: api.fetcher })
   await flush()
-  check('面板仍然渲染出来', Boolean(byClass(mount.runtime, 'lz-editor-title')[0]))
+  check('面板仍然渲染出来', Boolean(byClass(mount.runtime, 'lz-write-title')[0]))
   clickRow(mount.runtime, 'note-a')
   await flush()
   check('仍然能打开笔记', titleOf(mount.runtime) === 'A 篇', String(titleOf(mount.runtime)))
-  const titleInput = byClass(mount.runtime, 'lz-editor-title')[0]
+  const titleInput = byClass(mount.runtime, 'lz-write-title')[0]
   titleInput.props.onChange({ target: { value: 'A 篇改过' } })
   await flush()
   check('仍然能编辑', titleOf(mount.runtime) === 'A 篇改过', String(titleOf(mount.runtime)))

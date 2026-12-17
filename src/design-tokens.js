@@ -201,7 +201,7 @@ export const SKIN_TOKENS = {
 export function resolveSkin(skinId, mode = 'auto') {
   const id = SKIN_IDS.includes(skinId) ? skinId : DEFAULT_SKIN
   const scheme = mode === 'auto'
-    ? (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    ? (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     : (mode === 'dark' ? 'dark' : 'light')
   return { values: SKIN_TOKENS[id][scheme], skin: SKINS[id], mode: scheme }
 }

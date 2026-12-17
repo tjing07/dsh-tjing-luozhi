@@ -120,15 +120,17 @@ export function createAppShell(React, modules = {}, options = {}) {
 
     useEffect(() => {
       // token 注入挂在根元素上，作用域比 :root 窄，避免污染宿主。
-      if (rootRef.current) applySkinTokens(rootRef.current, skin)
+      // ref 未就绪（无 DOM 的测试环境）时静默跳过，写入皮肤记忆不受影响。
+      if (rootRef.current?.style?.setProperty) applySkinTokens(rootRef.current, skin)
       writeStoredSkin(options.storage, skin)
     }, [skin])
 
-    // 系统深浅色变化时重算 token。
+    // 系统深浅色变化时重算 token（无 matchMedia 的环境静默跳过）。
     useEffect(() => {
-      const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+      const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)') : null
       if (!media?.addEventListener) return undefined
-      const onChange = () => { if (rootRef.current) applySkinTokens(rootRef.current, skin) }
+      const onChange = () => { if (rootRef.current?.style?.setProperty) applySkinTokens(rootRef.current, skin) }
       media.addEventListener('change', onChange)
       return () => media.removeEventListener('change', onChange)
     }, [skin])

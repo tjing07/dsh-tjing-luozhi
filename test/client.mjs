@@ -1,7 +1,8 @@
 /**
- * Client-half contract test: evaluates client.js the way the browser module
- * loader does, then drives `apply()` against a fake slot registry. This catches
- * id/slot/shape mistakes without a browser. Run with `node test/client.mjs`.
+ * Client-half contract test (v2): evaluates client.js the way the browser
+ * module loader does, then drives `apply()` against a fake slot registry.
+ * v2 面板是五模块工作台：断言骨架结构、模块挂载与皮肤注入协议。
+ * Run with `node test/client.mjs`.
  */
 
 const failures = []
@@ -22,11 +23,22 @@ const React = {
   useRef: (initial) => ({ current: initial }),
 }
 
+const storageShim = new Map()
+const localStorageShim = {
+  getItem: (k) => storageShim.get(k),
+  setItem: (k, v) => storageShim.set(k, v),
+  removeItem: (k) => storageShim.delete(k),
+  key: (i) => [...storageShim.keys()][i],
+  get length() { return storageShim.size },
+}
+
 let captured = null
 globalThis.window = {
   __ModuleLoader__: {
     load(spec) { captured = spec },
   },
+  localStorage: localStorageShim,
+  matchMedia: (query) => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
 }
 
 await import('../client.js')
@@ -65,9 +77,7 @@ const ctx = {
       if (!dictionaries.zh || !dictionaries.en) throw new Error('missing dictionary')
       return () => {}
     },
-    bind(namespace) {
-      return (key) => (namespace === 'luozhi' ? key : key)
-    },
+    bind() { return (key) => key },
   },
   effect(fn, label) {
     effects.push(label)
@@ -95,72 +105,56 @@ check('panel is a component', typeof mainEntry?.component === 'function')
 console.log('icon render')
 const icon = panelEntry.component({ size: 20 })
 check('icon returns svg', icon?.type === 'svg', String(icon?.type))
-check('icon size honoured', icon?.props?.width === 20)
-check('icon viewBox is the 36-unit mark', icon?.props?.viewBox === '-2.5 -2.5 41 41', String(icon?.props?.viewBox))
+check('icon is stroke-based (v2 线性风格)', icon?.props?.fill === 'none' && typeof icon?.props?.stroke === 'string')
+check('icon has multiple paths', Array.isArray(icon?.children) && icon.children.length >= 3)
 
-// Walk the element tree so the assertions follow the drawing, not a fixed shape.
-function walk(node, out = []) {
-  if (!node || typeof node !== 'object') return out
-  if (Array.isArray(node)) { node.forEach((n) => walk(n, out)); return out }
+console.log('panel wiring (v2 五模块工作台)')
+function walk(node, out = [], depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 20) return out
+  if (Array.isArray(node)) { node.forEach((n) => walk(n, out, depth + 1)); return out }
+  if (typeof node.type === 'function') return walk(node.type(node.props), out, depth + 1)
   if (node.type) out.push(node)
-  walk(node.children, out)
+  walk(node.children, out, depth + 1)
+  walk(node.props?.children, out, depth + 1)
   return out
 }
-const nodes = walk(icon)
-const docRect = nodes.find((n) => n.type === 'rect' && n.props.fill === '#666666')
-const bars = nodes.filter((n) => n.type === 'rect' && n.props.fill === '#D6D6D6')
-const pen = nodes.filter((n) => n.type === 'path' && n.props.fill === '#666666')
-const masked = nodes.find((n) => n.type === 'g' && typeof n.props.mask === 'string')
-const mask = nodes.find((n) => n.type === 'mask')
-const gapPath = walk(mask?.children)[1]
-
-check('document is a filled rect', Boolean(docRect), JSON.stringify(docRect?.props))
-check('four rule bars', bars.length === 4, String(bars.length))
-check('bars are light grey', bars.every((b) => b.props.fill === '#D6D6D6'))
-check('pen is a filled path', pen.length === 1, String(pen.length))
-check('pen matches the gap outline', Boolean(pen[0]?.props.d) && pen[0]?.props.d === gapPath?.props?.d)
-check('mark is cut by a mask', Boolean(masked) && Boolean(mask))
-check('mask id is referenced', masked?.props?.mask === `url(#${mask?.props?.id})`, String(masked?.props?.mask))
-check('mask id is stable for icon.svg', mask?.props?.id === 'luozhi-gap', String(mask?.props?.id))
-
-console.log('panel wiring')
-// 展开函数组件后收集文本，验证菜单入口与状态行确实接到了面板上。
-function expand(node, depth = 0) {
-  if (!node || typeof node !== 'object' || Array.isArray(node)) return node
-  if (typeof node.type !== 'function' || depth > 12) return node
-  const props = { ...node.props }
-  if (node.children?.length && props.children === undefined) props.children = node.children
-  return expand(node.type(props), depth + 1)
-}
 function collectText(node, out = []) {
-  node = expand(node)
   if (node === null || node === undefined || node === false) return out
   if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
   if (Array.isArray(node)) { node.forEach((child) => collectText(child, out)); return out }
-  if (typeof node === 'object') {
-    if (node.props?.children) collectText(node.props.children, out)
-    if (node.props?.title) out.push(String(node.props.title))
-    collectText(node.children, out)
-  }
+  if (typeof node !== 'object') return out
+  if (typeof node.type === 'function') return collectText(node.type(node.props), out)
+  collectText(node.children, out)
+  collectText(node.props?.children, out)
+  if (node.props?.['aria-label']) out.push(String(node.props['aria-label']))
+  if (node.props?.title) out.push(String(node.props.title))
   return out
 }
 
 const panelTree = mainEntry.component({})
 const panelText = collectText(panelTree).join('\u0000')
-check('menu has typeset entry', panelText.includes('排版预览…'), panelText.slice(0, 80))
-check('menu has images entry', panelText.includes('AI 配图…'))
-check('menu has publish entry', panelText.includes('发布…'))
-check('menu has delete entry', panelText.includes('删除笔记…'))
-check('menu has settings entry', panelText.includes('设置…'))
-check('no manual save entry', !panelText.includes('保存到内容库'), panelText.slice(0, 120))
-check('no disabled placeholder left', !panelText.includes('开发中') && !panelText.includes('未接通'))
-check('footer states autosave', panelText.includes('自动保存'), panelText.slice(0, 120))
-check('footer has character count', panelText.includes('字'))
-check('list starts collapsed', walk(panelTree).some((node) => node.props?.className === 'lz-list' && node.props?.hidden === true))
+const panelNodes = walk(panelTree)
+
+check('骨架根节点', panelTree?.props?.className === 'lz-app', String(panelTree?.props?.className))
+check('图标栏存在', panelNodes.some((n) => n.props?.className === 'lz-rail'))
+check('五模块导航', ['写作', '讲稿', '图库', '调研', 'Agent'].every((label) => panelText.includes(label)))
+check('五模块 aria-label', ['写作', '讲稿', '图库', '调研', 'Agent'].every((label) => panelNodes.some((n) => n.props?.['aria-label'] === label)))
+check('皮肤菜单存在', panelNodes.some((n) => n.props?.className === 'lz-skin-list'))
+check('六皮肤可选', ['书房', '画布', '无界面', 'macOS 白昼', '玉青', '暖白'].every((label) => panelText.includes(label)))
+check('默认挂载写作模块', panelNodes.some((n) => n.props?.className === 'lz-write'))
+check('无旧菜单残留', !panelText.includes('排版预览…') && !panelText.includes('AI 配图…'))
+check('无占位残留', !panelText.includes('开发中') && !panelText.includes('未接通'))
+
+console.log('build artifacts')
+const { readFile } = await import('node:fs/promises')
+const bundle = await readFile(new URL('../client.js', import.meta.url), 'utf8')
+check('bundle 已构建', bundle.length > 1000, `${bundle.length} bytes`)
+check('bundle 含五模块', ['lz-write', 'lz-deck', 'lz-gallery', 'lz-research', 'lz-agents'].every((token) => bundle.includes(token)))
+check('bundle 含皮肤 token', bundle.includes('--lz-') || bundle.includes('applySkinTokens') || bundle.includes('lz-skin'))
 
 console.log('')
 if (failures.length > 0) {
   console.log(`${failures.length} FAILURE(S): ${failures.join(', ')}`)
   process.exit(1)
 }
-console.log('client contract passed')
+console.log('client contract passed (v2)')
