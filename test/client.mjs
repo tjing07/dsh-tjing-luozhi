@@ -159,7 +159,11 @@ check('五模块导航', ['写作', '讲稿', '图库', '调研', 'Agent'].every
 check('五模块 aria-label', ['写作', '讲稿', '图库', '调研', 'Agent'].every((label) => panelNodes.some((n) => n.props?.['aria-label'] === label)))
 check('皮肤菜单存在', panelNodes.some((n) => n.props?.className === 'lz-skin-list'))
 check('六皮肤可选', ['书房', '画布', '无界面', 'macOS 白昼', '玉青', '暖白'].every((label) => panelText.includes(label)))
-check('默认挂载写作模块', panelNodes.some((n) => n.props?.className === 'lz-write'))
+check('默认挂载主页', panelNodes.some((n) => n.props?.className === 'lz-home'))
+check('主页含统计与入口', panelText.includes('文稿') && panelText.includes('写作') && panelText.includes('讲稿'))
+// 指定 write 时挂载写作模块
+const writeTree = mainEntry.component({ module: 'write' })
+check('指定 write 挂载写作模块', walk(writeTree).some((n) => n.props?.className === 'lz-write'))
 check('无旧菜单残留', !panelText.includes('排版预览…') && !panelText.includes('AI 配图…'))
 check('无占位残留', !panelText.includes('开发中') && !panelText.includes('未接通'))
 
