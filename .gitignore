@@ -19,3 +19,4 @@ Thumbs.db
 # 设计原型的配图素材（生成图不入库）
 design/mockup/assets/
 design/rewrite/deck-preview/
+shell-check.html
