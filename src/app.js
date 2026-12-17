@@ -310,10 +310,17 @@ export function createAppShell(React, modules = {}, options = {}) {
 
     const toggleSkin = useCallback(() => {
       const rect = skinBtnRef.current?.getBoundingClientRect?.()
-      if (rect) setSkinPos({ top: Math.max(8, rect.top - 40), left: rect.right + 10 })
+      if (rect) {
+        // 菜单高约 250px：视口下方放不下就往上弹（对齐按钮顶部），否则贴按钮右侧下弹。
+        const menuHeight = 250
+        const spaceBelow = window.innerHeight - rect.bottom
+        const top = spaceBelow < menuHeight
+          ? Math.max(8, rect.top - menuHeight + rect.height)
+          : Math.max(8, rect.top - 8)
+        setSkinPos({ top, left: rect.right + 10 })
+      }
       setSkinOpen((open) => !open)
     }, [])
-
     const Module = modules[module]
     const openNote = useCallback((post) => {
       // 主页点文稿 → 写作模块（写作模块内部以 last-active 恢复；这里只负责路由）。
