@@ -57,6 +57,7 @@ check('无 localStorage 也不抛', (() => { try { return readStoredSkin(undefin
 
 console.log('app shell')
 const React = {
+  Component: class Component { constructor(props) { this.props = props; this.state = {} } },
   createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
   useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect: () => {},

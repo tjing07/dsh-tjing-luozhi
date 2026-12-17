@@ -17,6 +17,7 @@ function check(name, condition, detail = '') {
 // Minimal React surface the module uses.
 // children 合并进 props.children（类组件 render 从 this.props.children 取）。
 const React = {
+  Component: class Component { constructor(props) { this.props = props; this.state = {} } },
   createElement: (type, props, ...children) => {
     const flat = children.flat()
     return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }

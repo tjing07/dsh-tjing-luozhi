@@ -117,26 +117,29 @@ export function createAppShell(React, modules = {}, options = {}) {
 
   /**
    * 模块级错误边界：任一模块渲染抛错时降级为占位卡，不再把整个面板打空白。
-   * 类组件写法：函数组件无法实现 componentDidCatch。
+   * 必须继承 React.Component——裸 class 没有 React 实例挂载协议，
+   * 真宿主下 render 返回值会被丢弃（面板空白的实测根因）。
    */
-  function ModuleBoundary(props) {
-    this.props = props
-  }
-  ModuleBoundary.prototype.state = { error: null }
-  ModuleBoundary.getDerivedStateFromError = (error) => ({ error })
-  ModuleBoundary.prototype.componentDidCatch = function (error) {
-    // 只在控制台留痕，不打断宿主。
-    try { console.warn('[luozhi] module render error:', error) } catch { /* 无 console 环境 */ }
-  }
-  ModuleBoundary.prototype.render = function () {
-    const { error } = this.state
-    if (error) {
-      return h('div', { className: 'lz-module', 'data-empty': 'true' },
-        h('h3', null, '模块暂时无法显示'),
-        h('p', null, String(error?.message ?? error)),
-      )
+  class ModuleBoundary extends (React.Component ?? class {}) {
+    constructor(props) {
+      super(props)
+      this.state = { error: null }
     }
-    return this.props.children
+    static getDerivedStateFromError(error) { return { error } }
+    componentDidCatch(error) {
+      // 只在控制台留痕，不打断宿主。
+      try { console.warn('[luozhi] module render error:', error) } catch { /* 无 console 环境 */ }
+    }
+    render() {
+      const { error } = this.state
+      if (error) {
+        return h('div', { className: 'lz-module', 'data-empty': 'true' },
+          h('h3', null, '模块暂时无法显示'),
+          h('p', null, String(error?.message ?? error)),
+        )
+      }
+      return this.props.children
+    }
   }
 
   /** 应用骨架组件：路由 + 布局 + 皮肤。 */

@@ -127,15 +127,15 @@ export function createWriteModule(React, deps) {
     return h('dialog', {
       ref: dialogRef, 'aria-labelledby': labelId, 'aria-describedby': helpId,
       onCancel: (event) => { event.preventDefault(); if (!busy) onCancel() },
-      style: 'border:1px solid var(--lz-separator);border-radius:14px;padding:22px;width:min(400px,90%);background:var(--lz-bg-cell);color:var(--lz-label);font:inherit',
+      style: { border: '1px solid var(--lz-separator)', borderRadius: '14px', padding: '22px', width: 'min(400px, 90%)', background: 'var(--lz-bg-cell)', color: 'var(--lz-label)', font: 'inherit' },
     },
-      h('h3', { id: labelId, style: 'margin:0 0 12px;font-size:15px' }, '删除这篇笔记？'),
-      h('p', { style: 'margin:0 0 6px;font-size:13px' }, target.note.title || target.note.body?.split('\n')[0]?.slice(0, 60) || '未命名笔记'),
-      h('p', { id: helpId, style: 'margin:0 0 12px;font-size:12px;color:var(--lz-label-2)' }, target.libraryNote
+      h('h3', { id: labelId, style: { margin: '0 0 12px', fontSize: '15px' } }, '删除这篇笔记？'),
+      h('p', { style: { margin: '0 0 6px', fontSize: '13px' } }, target.note.title || target.note.body?.split('\n')[0]?.slice(0, 60) || '未命名笔记'),
+      h('p', { id: helpId, style: { margin: '0 0 12px', fontSize: '12px', color: 'var(--lz-label-2)' } }, target.libraryNote
         ? '内容库原文、附件与当前浏览器草稿将移到本机回收备份，不会永久销毁。'
         : '这篇本机草稿将移到当前浏览器的回收备份，不会永久销毁。'),
-      error ? h('p', { role: 'alert', style: 'margin:0 0 12px;font-size:12px;color:#b0483d' }, error) : null,
-      h('div', { style: 'display:flex;justify-content:flex-end;gap:8px' },
+      error ? h('p', { role: 'alert', style: { margin: '0 0 12px', fontSize: '12px', color: '#b0483d' } }, error) : null,
+      h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px' } },
         h('button', { className: 'lz-btn', type: 'button', disabled: busy, autoFocus: true, onClick: onCancel }, '取消'),
         h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', disabled: busy, onClick: onConfirm }, busy ? '正在移入备份…' : '删除笔记'),
       ),
@@ -199,7 +199,7 @@ export function createWriteModule(React, deps) {
         h('button', {
           className: 'lz-btn', type: 'button', 'aria-label': '删除笔记', title: '删除笔记',
           disabled: !canDelete, onClick: onDelete,
-          style: 'border:1px solid var(--lz-separator-soft);color:var(--lz-label-2)',
+          style: { border: '1px solid var(--lz-separator-soft)', color: 'var(--lz-label-2)' },
         }, '删除'),
         h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: () => onChange(post) }, '转讲稿'),
         h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', onClick: onSave, disabled: saving }, saving ? '保存中…' : 'AI 写作'),
@@ -491,7 +491,7 @@ export function createWriteModule(React, deps) {
           h('div', null, `文稿 ${h('b', null, String(rows.size))}`),
         ),
       ),
-      error ? h('div', { role: 'alert', style: 'flex:1;display:flex;align-items:center;justify-content:center;color:var(--lz-label-2);padding:24px' },
+      error ? h('div', { role: 'alert', style: { flex: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--lz-label-2)', padding: '24px' } },
         error,
         h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: loadPosts }, '重试'),
       ) : h(Editor, {

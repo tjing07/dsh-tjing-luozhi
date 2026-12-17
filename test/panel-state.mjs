@@ -77,6 +77,7 @@ function createRuntime() {
   }
 
   // children 合并进 props.children（类组件 ModuleBoundary 的 render 从 this.props.children 取）。
+  React.Component = class Component { constructor(props) { this.props = props; this.state = {} } }
   React.createElement = (type, props, ...children) => {
     const flat = children.flat(Infinity)
     return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }

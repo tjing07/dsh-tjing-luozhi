@@ -13,6 +13,7 @@ function check(name, condition, detail = '') {
 }
 
 const React = {
+  Component: class Component { constructor(props) { this.props = props; this.state = {} } },
   // 真语义：children 合并进 props.children（类组件 render 从 this.props.children 取）。
   createElement: (type, props, ...children) => {
     const flat = children.flat()
