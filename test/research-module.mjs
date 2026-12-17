@@ -1,0 +1,139 @@
+/**
+ * 调研模块回归：组件树、三 tab 结构、调研/拆解/灵感接线（stub api 记录调用）。
+ * 运行：node test/research-module.mjs
+ */
+
+import { createResearchModule } from '../src/modules/research.js'
+import { createAppShell } from '../src/app.js'
+
+const failures = []
+function check(name, condition, detail = '') {
+  if (condition) console.log(`  ok   ${name}`)
+  else { failures.push(`${name} ${detail}`); console.log(`  FAIL ${name} ${detail}`) }
+}
+
+const React = {
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
+  useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+  useEffect: () => {},
+  useCallback: (fn) => fn,
+  useRef: (initial) => ({ current: initial }),
+}
+
+const calls = []
+const api = {
+  get: (path) => {
+    calls.push(['GET', path])
+    if (path.startsWith('/ideas')) return Promise.resolve({ ideas: [
+      { id: 'idea-1', title: '灵感一', stage: 'inbox', createdAt: '2026-12-16T10:00:00Z' },
+      { id: 'idea-2', title: '灵感二', stage: 'inbox', createdAt: '2026-12-15T10:00:00Z' },
+    ] })
+    if (path === '/teardowns') return Promise.resolve({ teardowns: [
+      { id: 'td-1', title: '拆解一', hook: { kind: '痛点提问型钩子' }, createdAt: '2026-12-14T10:00:00Z' },
+    ] })
+    return Promise.resolve({})
+  },
+  post: (path, body) => {
+    calls.push(['POST', path, body])
+    if (path === '/assistant') return Promise.resolve({ ok: true, outline: '## 一、背景\n\n## 二、分析' })
+    if (path === '/teardowns') return Promise.resolve(body.op === 'analyze'
+      ? { ok: true, teardown: { id: 'td-new', title: '新拆解', hook: { kind: '数字冲击型钩子' }, stats: { chars: 3000 }, model: [{}, {}, {}] } }
+      : { ok: true, post: { id: 'p1', title: '骨架文稿' } })
+    if (path === '/ideas') return Promise.resolve({ ok: true, post: { id: 'p2', title: '灵感文稿' } })
+    if (path === '/post') return Promise.resolve({ ok: true, post: { id: 'p3', title: '调研笔记' } })
+    return Promise.resolve({ ok: true })
+  },
+}
+
+const { ResearchModule, ResearchView } = createResearchModule(React, { api })
+
+function collect(node, out = []) {
+  if (!node || typeof node !== 'object') return out
+  if (Array.isArray(node)) { node.forEach((child) => collect(child, out)); return out }
+  if (typeof node.type === 'function') return collect(node.type(node.props), out)
+  if (node.type) out.push(node)
+  collect(node.children, out)
+  if (node.props?.children) collect(node.props.children, out)
+  return out
+}
+function textOf(node, out = []) {
+  if (node === null || node === undefined || node === false) return out
+  if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
+  if (Array.isArray(node)) { node.forEach((child) => textOf(child, out)); return out }
+  if (typeof node !== 'object') return out
+  if (typeof node.type === 'function') return textOf(node.type(node.props), out)
+  if (node.children) node.children.forEach((child) => textOf(child, out))
+  if (node.props?.children) textOf(node.props.children, out)
+  if (node.props?.['aria-label']) out.push(String(node.props['aria-label']))
+  if (node.props?.placeholder) out.push(String(node.props.placeholder))
+  return out
+}
+const noop = () => {}
+
+console.log('component tree — topic tab')
+const topicTree = ResearchView({
+  tab: 'topic', topic: '端侧量化', platform: 'wechat',
+  outline: '## 一、背景\n\n## 二、分析',
+  onTab: noop, onTopic: noop, onPlatform: noop, onOutline: noop, onSaveOutline: noop,
+})
+check('模块可渲染', Boolean(topicTree))
+check('根布局', topicTree.props?.className === 'lz-research')
+let nodes = collect(topicTree)
+let classes = new Set(nodes.map((n) => n.props?.className).filter(Boolean))
+check('输入区存在', classes.has('lz-research-input'))
+check('结果区存在', classes.has('lz-research-result'))
+let text = textOf(topicTree).join(' ')
+check('三 tab 渲染', ['主题调研', '爆款拆解', '灵感收件箱'].every((label) => text.includes(label)))
+check('大纲结果显示', text.includes('大纲草稿'))
+check('存为文稿按钮', text.includes('存为文稿'))
+check('平台选择存在', nodes.some((n) => n.props?.['aria-label'] === '目标平台'))
+
+console.log('component tree — viral tab')
+const viralTree = ResearchView({
+  tab: 'viral', url: 'https://example.com/a',
+  teardown: { id: 'td-1', title: '拆解一', hook: { kind: '痛点提问型钩子' }, stats: { chars: 3000 }, model: [{}, {}] },
+  teardowns: [{ id: 'td-1', title: '拆解一', hook: { kind: '痛点提问型钩子' }, createdAt: '2026-12-14T10:00:00Z' }],
+  onTab: noop, onUrl: noop, onAnalyze: noop, onCreatePost: noop, onTeardown: noop,
+})
+nodes = collect(viralTree)
+text = textOf(viralTree).join(' ')
+check('URL 输入存在', nodes.some((n) => n.props?.type === 'url'))
+check('拆解结果显示', text.includes('拆解结果') || text.includes('痛点提问型钩子'))
+check('建文稿按钮', text.includes('用骨架建文稿'))
+check('拆解历史显示', text.includes('拆解历史'))
+
+console.log('component tree — ideas tab')
+const ideasTree = ResearchView({
+  tab: 'ideas',
+  ideas: [{ id: 'i1', title: '灵感一', stage: 'inbox', createdAt: '2026-12-16T10:00:00Z' }],
+  onTab: noop, onPromote: noop,
+})
+text = textOf(ideasTree).join(' ')
+check('灵感清单显示', text.includes('灵感一'))
+check('升级按钮显示', text.includes('升级为文稿'))
+
+console.log('a11y')
+check('tablist 语义', collect(topicTree).some((n) => n.props?.role === 'tablist'))
+check('tab aria-selected', collect(topicTree).some((n) => n.props?.role === 'tab' && 'aria-selected' in n.props))
+check('状态栏 status 角色', classes.has('lz-research-status'))
+check('主题输入有 aria-label', collect(topicTree).some((n) => n.props?.['aria-label'] === '调研主题'))
+
+console.log('css tokens')
+const css = topicTree.children.find((child) => child?.type === 'style')?.children?.[0] ?? ''
+check('样式随树注入', css.includes('lz-research'))
+check('样式只用语义 token', css.includes('var(--lz-bg)') && css.includes('var(--lz-accent)'))
+check('样式无硬编码颜色', !/background:\s*#[0-9a-fA-F]/.test(css) && !/color:\s*#[0-9a-fA-F]/.test(css))
+check('无障碍兜底', css.includes('prefers-reduced-transparency') && css.includes('prefers-reduced-motion'))
+
+console.log('module initial render')
+const initial = ResearchModule({})
+text = textOf(initial).join(' ')
+check('默认主题调研 tab', text.includes('主题调研'))
+
+console.log('app shell integration')
+const shell = createAppShell(React, { research: () => topicTree }, { initialModule: 'research' })
+const shellNodes = collect(shell.AppShell({}))
+check('骨架挂载调研模块', shellNodes.some((n) => n.props?.className === 'lz-research'))
+
+console.log(failures.length ? `\n${failures.length} FAILED` : '\nall research-module checks passed')
+process.exit(failures.length ? 1 : 0)
