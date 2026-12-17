@@ -1,4 +1,30 @@
-# 落纸：写作 → 排版 → 配图 → 发布
+# 落纸：写作 → 排版 → 配图 → 讲稿 → 调研 → Agent
+
+## v2.0：推倒重写——五模块统一个人工作台
+
+旧版把排版、配图、发布全塞在「更多」菜单的抽屉里，写作台是单栏，功能不可发现。这一版把
+客户端全部重写（Host 半区与 HTTP 契约不动）：
+
+- **app.js 骨架**：左侧图标栏五模块路由（写作/讲稿/图库/调研/Agent），`main` keyed panel
+  注册协议不变，宿主无感升级。
+- **design-tokens.js**：六版设计语言全部 token 化（`--lz-*`），面板右上角现场换肤并记忆；
+  换默认皮肤只改一行 `DEFAULT_SKIN`。遵循 HIG 双层模型：玻璃只在功能层。
+- **写作**（modules/write.js）：三栏。输入停 800ms 自动保存、串行队列、换 id 不重挂编辑器
+  （保光标）、「上次打开」恢复——panel-state.mjs 用真实 hooks 状态机验证全链路。
+- **讲稿**（lib/deck.js + modules/deck.js）：Markdown 结构推导幻灯大纲（要点每 5 条分页、
+  图片并入或独立、各类页有预算），八主题与排版同源，导出独立 HTML（iframe sandbox 预览）。
+- **图库**（modules/gallery.js）：图位规划随四画风重算提示词，封面落文首/插图落锚点。
+- **调研**（modules/research.js）：主题大纲、爆款拆解、灵感收件箱三路合一，产出落 posts/。
+- **Agent**（lib/agents.js + modules/agents.js）：台账式任务卡 + 派单提示词——落纸没有会话
+  权限，人把提示词粘进对话驱动 DSH Agent，Agent 用 `agents op=record` 回写阶段与日志，
+  作战室实时看进展。
+- 接线时全量测试抓出三个真实回归并修复：write 模块迁移丢删除流程（按旧协议完整恢复）、
+  自制 fetch 丢 `error.status`（换回 noteRequest）、matchMedia/ref 无 DOM 环境崩溃（守卫）。
+
+验证：25 个测试文件全绿；plugin_manager 热重载后工具枚举含 agents，dispatch→record→remove
+真实调用通过；GET/POST /deck 落盘断言通过。浏览器视觉待用户在已登录会话确认。
+
+以下是 0.5.x 的历史记录。
 
 ## 0.5.8：写作台实时排版（默认 ink 主题）
 
