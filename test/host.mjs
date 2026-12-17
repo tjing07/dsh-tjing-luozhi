@@ -145,6 +145,25 @@ threw = false
 try { await call(args_last) } catch { threw = true }
 check('rejects unknown platform', threw)
 
+console.log('agents ledger')
+args_last = { action: 'agents', op: 'dispatch', prompt: '补写第 4 节激活量化', role: 'research', stages: ['读原文', '改写', '写回'] }
+result = await call(args_last)
+check('dispatch ok', result.ok === true && result.data.task.status === 'queued')
+check('dispatch prompt built', result.data.prompt.includes('补写第 4 节激活量化'))
+const taskId = result.data.task.id
+args_last = { action: 'agents', op: 'record', id: taskId, status: 'running', stageIndex: 0, stageState: 'run', log: '开工' }
+result = await call(args_last)
+check('record ok', result.ok === true && result.data.status === 'running' && result.data.stages[0].state === 'run')
+args_last = { action: 'agents', op: 'read', id: taskId }
+result = await call(args_last)
+check('read ok', result.ok === true && result.data.task.id === taskId)
+args_last = { action: 'agents', op: 'list' }
+result = await call(args_last)
+check('list shows task', result.ok === true && result.data.tasks.some((t) => t.id === taskId))
+args_last = { action: 'agents', op: 'remove', id: taskId }
+result = await call(args_last)
+check('remove ok', result.ok === true && result.data.removed === true)
+
 console.log('recoverable trash')
 args_last = { action: 'trash', id }
 result = await call(args_last)

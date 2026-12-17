@@ -46,7 +46,7 @@ export const inject = ['tools']
 
 const ACTIONS = [
   'platforms', 'list', 'read', 'create', 'update', 'render', 'preview',
-  'publish', 'trash', 'settings', 'images', 'ideas', 'viral', 'assistant', 'cards', 'metrics',
+  'publish', 'trash', 'settings', 'images', 'ideas', 'viral', 'assistant', 'cards', 'metrics', 'agents',
 ]
 
 /**
@@ -164,6 +164,7 @@ function definition() {
             + 'assistant 写作助手（op=titles|polish|outline|compliance）；'
             + 'images 配图（op=plan|cover|generate|insert）；'
             + 'metrics 平台微调与发布复盘（op=read|override|record）；'
+            + 'agents Agent 任务台账（op=dispatch|list|read|record|remove），执行 Agent 用 record 回报阶段与日志；'
             + 'trash 移入可恢复备份；settings 查看配置状态。',
         },
         id: {
@@ -641,6 +642,34 @@ function definition() {
             return { ok: true, summary: `已记录 ${args.platform || 'wechat'} 的发布复盘数据。`, data: meta }
           }
           throw new Error(`unknown metrics op ${JSON.stringify(op)}`)
+        }
+
+        case 'agents': {
+          const { dispatchTask, listTasks, readTask, recordTask, removeTask, taskPrompt, AGENT_ROLES } = await import('./lib/agents.js')
+          const op = String(args.op || 'list')
+          if (op === 'list') {
+            const tasks = await listTasks({ includeDone: args.all === true })
+            return { ok: true, summary: `台账共 ${tasks.length} 个未完成任务。`, data: { tasks, roles: AGENT_ROLES } }
+          }
+          if (op === 'dispatch') {
+            const task = await dispatchTask({ goal: args.prompt || args.goal, role: args.role, stages: args.stages })
+            return { ok: true, summary: `已创建任务 ${task.id}（${task.role}）：${task.goal}`, data: { task, prompt: taskPrompt(task) } }
+          }
+          if (op === 'read') {
+            const task = await readTask(args.id)
+            return { ok: true, summary: `任务 ${task.id} 状态 ${task.status}，阶段 ${task.stages.filter((s) => s.state === 'done').length}/${task.stages.length}。`, data: { task, prompt: taskPrompt(task) } }
+          }
+          if (op === 'record') {
+            const task = await recordTask(args.id, {
+              status: args.status, stageIndex: args.stageIndex, stageState: args.stageState,
+              log: args.prompt || args.log || args.summary,
+            })
+            return { ok: true, summary: `已更新任务 ${task.id}：${task.status}`, data: task }
+          }
+          if (op === 'remove') {
+            return { ok: true, summary: `已移除任务 ${args.id}。`, data: await removeTask(args.id) }
+          }
+          throw new Error(`unknown agents op ${JSON.stringify(op)}`)
         }
 
         default:
