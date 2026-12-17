@@ -68,7 +68,7 @@ export const APP_CSS = `
   background:var(--lz-glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
   border-right:1px solid var(--lz-separator-soft);z-index:30;
   position:sticky;top:0;height:100%;max-height:100vh;overflow-y:auto}
-.lz-rail-logo{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+.lz-rail-logo{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--lz-accent);color:var(--lz-bg-cell);font-size:17px;font-weight:600;margin-bottom:14px;
   font-family:var(--lz-content-font);cursor:pointer;border:0}
 .lz-rail-logo:hover{filter:brightness(1.08)}
