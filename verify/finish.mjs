@@ -1,3 +1,3 @@
-const task = await useTaskSpace("luozhi v2.1 verify");
+const task = await useTaskSpace("luozhi skin popover");
 await task.finish({ keep: [] });
 console.log("finished");

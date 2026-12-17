@@ -88,12 +88,11 @@ export const APP_CSS = `
 .lz-module[data-empty="true"] p{font-size:13px;margin:0;max-width:320px;text-align:center;line-height:1.8}
 /* 全屏（聚焦模式）：面板接管整窗。宿主若提供 body 上的同名 class 语义由 requestFullscreen 维护。 */
 body.lz-focus-mode .lz-app{position:fixed;inset:0;z-index:2147483000;height:100vh;max-height:100vh}
-/* 皮肤菜单：贴着按钮右上弹出（原先贴底部不可见）。 */
-.lz-skin-menu{position:relative}
-.lz-skin-list{position:absolute;left:54px;top:0;background:var(--lz-glass);
+/* 皮肤浮层：fixed 挂面板根层（position/left/top 由组件内联给出，避开图标栏 overflow 裁剪）。 */
+.lz-skin-list{background:var(--lz-glass);
   backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
-  border:1px solid var(--lz-separator);border-radius:12px;padding:6px;min-width:176px;
-  box-shadow:var(--lz-shadow);z-index:60;display:none;flex-direction:column;gap:2px}
+  border:1px solid var(--lz-separator);border-radius:12px;padding:6px;min-width:184px;
+  box-shadow:var(--lz-shadow);z-index:2147483001;display:none}
 .lz-skin-list[data-open="true"]{display:flex}
 .lz-skin-opt{display:flex;align-items:baseline;gap:8px;border:0;background:none;cursor:pointer;
   padding:8px 10px;border-radius:8px;color:var(--lz-label);font:inherit;text-align:left;min-height:36px}
@@ -295,6 +294,25 @@ export function createAppShell(React, modules = {}, options = {}) {
 
     const pickSkin = useCallback((id) => { setSkin(id); setSkinOpen(false) }, [])
     const go = useCallback((id) => setModule(MODULE_IDS.includes(id) ? id : 'home'), [])
+    const skinBtnRef = useRef(null)
+    // 皮肤菜单坐标：点击时按按钮位置算好再 setState（渲染即正确，不用等 effect）。
+    const [skinPos, setSkinPos] = useState({ top: 8, left: 74 })
+
+    // 点击外部关闭。
+    useEffect(() => {
+      if (!skinOpen) return undefined
+      const close = (event) => {
+        if (!event.target.closest?.('.lz-skin-list, [aria-label="切换皮肤"]')) setSkinOpen(false)
+      }
+      document.addEventListener('pointerdown', close, true)
+      return () => document.removeEventListener('pointerdown', close, true)
+    }, [skinOpen])
+
+    const toggleSkin = useCallback(() => {
+      const rect = skinBtnRef.current?.getBoundingClientRect?.()
+      if (rect) setSkinPos({ top: Math.max(8, rect.top - 40), left: rect.right + 10 })
+      setSkinOpen((open) => !open)
+    }, [])
 
     const Module = modules[module]
     const openNote = useCallback((post) => {
@@ -326,24 +344,30 @@ export function createAppShell(React, modules = {}, options = {}) {
           h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
             railIcon(focus ? 'collapse' : 'expand').map(({ d, key }) => h('path', { key, d }))),
         ),
-        h('div', { className: 'lz-skin-menu' },
-          h('button', {
-            type: 'button', className: 'lz-rail-btn', 'aria-label': '切换皮肤',
-            title: '皮肤', 'aria-expanded': skinOpen, onClick: () => setSkinOpen(!skinOpen),
-          },
-            h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
-              railIcon('skins').map(({ d, key }) => h('path', { key, d }))),
-          ),
-          h('div', { className: 'lz-skin-list', 'data-open': String(skinOpen), role: 'menu' },
-            SKIN_IDS.map((id) => h('button', {
-              key: id, type: 'button', className: 'lz-skin-opt', role: 'menuitem',
-              'aria-pressed': skin === id, onClick: () => pickSkin(id),
-            },
-              SKINS[id].label,
-              h('small', null, SKINS[id].en),
-            )),
-          ),
+        // 调色板：切换六种皮肤（菜单挂面板根层，见下方 fixed 浮层）。
+        h('button', {
+          ref: skinBtnRef,
+          type: 'button', className: 'lz-rail-btn', 'aria-label': '切换皮肤',
+          title: '皮肤（六种设计风格）', 'aria-expanded': skinOpen, onClick: toggleSkin,
+        },
+          h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+            railIcon('skins').map(({ d, key }) => h('path', { key, d }))),
         ),
+      ),
+      // 皮肤浮层：fixed 定位挂在面板根（不受图标栏 overflow 裁剪）。
+      h('div', {
+        className: 'lz-skin-list', 'data-open': String(skinOpen), role: 'menu', 'aria-label': '皮肤',
+        style: skinOpen
+          ? { position: 'fixed', top: `${skinPos.top}px`, left: `${skinPos.left}px`, display: 'flex', flexDirection: 'column', gap: '2px' }
+          : { display: 'none' },
+      },
+        SKIN_IDS.map((id) => h('button', {
+          key: id, type: 'button', className: 'lz-skin-opt', role: 'menuitem',
+          'aria-pressed': skin === id, onClick: () => pickSkin(id),
+        },
+          SKINS[id].label,
+          h('small', null, SKINS[id].en),
+        )),
       ),
       h('main', { className: 'lz-main' },
         h(ModuleBoundary, null,
