@@ -131,6 +131,30 @@ try {
     body: JSON.stringify(body),
   })
 
+  // 讲稿：GET /deck 返回大纲与逐页 HTML，POST /deck/save 写 variants/deck.html。
+  response = await handleRequest(request(`/api/luozhi/deck?id=${pipeline.id}&theme=jade`))
+  assert.equal(response.status, 200)
+  const deck = await response.json()
+  assert.equal(deck.theme, 'jade')
+  assert.ok(Array.isArray(deck.slides) && deck.slides.length >= 3, 'deck outline has slides')
+  assert.equal(deck.slides[0].kind, 'title')
+  assert.ok(deck.html.length === deck.slides.length, 'one html per slide')
+  assert.match(deck.html[0], /<section/, 'slide html is a section')
+  const unknownTheme = await (await handleRequest(request(`/api/luozhi/deck?id=${pipeline.id}&theme=nonexistent`))).json()
+  assert.equal(unknownTheme.theme, 'ink', 'unknown theme falls back to ink')
+  assert.equal((await handleRequest(request(`/api/luozhi/deck?id=nope`))).status, 404)
+
+  response = await handleRequest(postJson('/api/luozhi/deck/save', { id: pipeline.id, theme: 'vermilion' }))
+  assert.equal(response.status, 200)
+  const deckSaved = await response.json()
+  assert.equal(deckSaved.ok, true)
+  assert.equal(deckSaved.theme, 'vermilion')
+  assert.ok(deckSaved.total >= 3)
+  assert.match(deckSaved.path, /deck\.html$/)
+  const deckFile = await readFile(deckSaved.path, 'utf8')
+  assert.match(deckFile, /<!DOCTYPE html>/)
+  assert.ok(deckFile.includes('#D4493E'), 'vermilion theme colors in exported deck')
+
   response = await handleRequest(postJson('/api/luozhi/images/cover', { id: pipeline.id, theme: 'paper' }))
   assert.equal(response.status, 200)
   const cover = await response.json()
