@@ -68,12 +68,15 @@ window.__ModuleLoader__.load({
     }, { storage: storageOrNull() })
 
     function PanelIcon() {
-      // 落纸 glyph：一枚落在纸上的墨点。线性风格与侧栏文字字重匹配。
-      return React.createElement('svg', { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
-        React.createElement('path', { d: 'M5 4.5h11.5L19 7v12.5H5V4.5Z' }),
-        React.createElement('path', { d: 'M15 4.5V8h3.5' }),
-        React.createElement('path', { d: 'M12 10.5c1.8 0 2.6 1.1 2.6 2.4 0 1.6-1.1 3.1-2.6 3.1s-2.6-1.5-2.6-3.1c0-1.3.8-2.4 2.6-2.4Z' }),
-        React.createElement('path', { d: 'M9.5 16.5c.7-.9 1.6-1.5 2.5-1.5s1.8.6 2.5 1.5' }),
+      // 落纸 glyph：与 icon.svg 同款「纸 + 笔」——实心文档 + 四条横线，
+      // 一支笔斜穿右上角（用留白断开笔与纸的交界），线性描边适配侧栏字重。
+      return React.createElement('svg', { viewBox: '-2.5 -2.5 41 41', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        // 文档
+        React.createElement('path', { d: 'M2 3h25v32H2V3Z' }),
+        // 四条横线
+        React.createElement('path', { d: 'M8 10h10M8 16h12M8 22h15M8 30h15' }),
+        // 笔（右上角斜置）
+        React.createElement('path', { d: 'M34.5 2.5 27 12l-2.5 3.5-5 2 1.2-3.5 2-3.5 9.3-9.5a1.8 1.8 0 0 1 2.5 1.5Z' }),
       )
     }
 
