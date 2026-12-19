@@ -10,7 +10,9 @@
 // 调研产出不是凭空生成：要么拆解真实爆款沉淀结构骨架，要么围绕
 // 主题扩写大纲，两条路都落到 posts/ 内容库，与写作模块无缝衔接。
 
-export const RESEARCH_CSS = `
+import { uiStyles } from '../appearance.js'
+
+export const RESEARCH_CSS = uiStyles(`
 .lz-research{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;position:relative;background:var(--lz-bg)}
 .lz-research-hero{margin:0 auto;width:100%;max-width:760px;padding:44px 32px 8px}
 .lz-research-hero h2{font-size:22px;font-weight:700;color:var(--lz-label);margin:0 0 6px;font-family:var(--lz-content-font)}
@@ -59,7 +61,7 @@ export const RESEARCH_CSS = `
 @media (prefers-reduced-motion: reduce){.lz-research-busy{animation-duration:2s}}
 @media (prefers-reduced-transparency: reduce){.lz-research-status{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--lz-bg-cell)}}
 @media (max-width: 760px){.lz-research-hero,.lz-research-tabs,.lz-research-body{padding-left:18px;padding-right:18px}}
-`
+`)
 
 /**
  * 调研模块工厂。

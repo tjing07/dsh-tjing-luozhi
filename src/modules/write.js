@@ -13,6 +13,7 @@
 //   - 模块可独立测试：createWriteModule(React, { api, storage })。
 
 import { createMarkdownEditor, syncMarkdown } from '../live-editor.js'
+import { uiStyles } from '../appearance.js'
 import {
   backupDraft, clearLastActive, readLastActive, rememberActiveNote,
   removeDraft, isLibraryNote, noteRequest,
@@ -21,7 +22,7 @@ import {
 const API = '/api/luozhi'
 const SAVE_DEBOUNCE_MS = 800
 
-export const WRITE_CSS = `
+export const WRITE_CSS = uiStyles(`
 .lz-write{flex:1;min-height:0;display:grid;grid-template-columns:236px minmax(0,1fr) 296px;min-width:0}
 .lz-write-list{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--lz-separator-soft);background:var(--lz-bg)}
 .lz-write-list-head{display:flex;align-items:baseline;gap:8px;padding:16px 16px 8px}
@@ -40,27 +41,35 @@ export const WRITE_CSS = `
 .lz-write-item .chip{font-size:10px;padding:1px 8px;border-radius:99px;background:var(--lz-fill-2);color:var(--lz-label-2)}
 .lz-write-foot{padding:12px 16px;border-top:1px solid var(--lz-separator-soft);font-size:11px;color:var(--lz-label-2);line-height:1.8}
 .lz-write-foot b{color:var(--lz-label);font-weight:600;font-variant-numeric:tabular-nums}
-.lz-write-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;background:var(--lz-bg-cell)}
-.lz-write-bar{flex:0 0 52px;display:flex;align-items:center;gap:10px;padding:0 18px;position:absolute;top:0;left:0;right:0;z-index:5;
+.lz-write-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;background:var(--lz-bg-cell);container:lzwrite/inline-size}
+.lz-write-bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 18px;position:absolute;top:0;left:0;right:0;z-index:5;
   background:var(--lz-glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
   border-bottom:1px solid var(--lz-separator-soft)}
-.lz-write-bar .crumb{font-size:14px;font-weight:700;color:var(--lz-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.lz-write-bar .crumb{min-width:0;font-size:14px;font-weight:700;color:var(--lz-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.lz-write-bar button,.lz-write-bar .d{white-space:nowrap;flex:none}
 .lz-write-bar .d{font-size:11.5px;color:var(--lz-label-2);font-variant-numeric:tabular-nums}
 .lz-write-bar .sp{flex:1}
-.lz-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 15px;border:0;border-radius:10px;font:600 13.5px/1 inherit;cursor:pointer;font-family:inherit;color:var(--lz-label)}
+@container lzwrite (max-width:440px){
+  .lz-write-bar{gap:5px;padding-inline:8px}
+  .lz-write-bar .d{display:none}
+  .lz-write-bar .lz-btn{padding-inline:8px}
+}
+@container lzwrite (max-width:300px){.lz-write-bar .crumb{display:none}.lz-write-bar{overflow-x:auto}}
+.lz-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 15px;border:0;border-radius:10px;font-weight:600;font-size:13.5px;line-height:1.2;cursor:pointer;font-family:inherit;color:var(--lz-label)}
 .lz-btn--tinted{background:var(--lz-fill-2);color:var(--lz-accent-text)}
 .lz-btn--tinted:hover{background:var(--lz-fill)}
 .lz-btn--prominent{background:var(--lz-accent);color:var(--lz-bg-cell)}
 .lz-btn--prominent:hover{filter:brightness(1.06)}
 .lz-btn:active{transform:scale(.98)}
 .lz-write-scroll{flex:1;min-height:0;overflow:auto;padding-top:52px}
-.lz-write-page{max-width:690px;margin:0 auto;padding:48px 44px 110px}
+.lz-write-page{width:min(calc(var(--lz-editor-width,700px) + 88px),calc(100% - 24px));margin-inline:auto;padding:48px 44px 110px}
 .lz-write-title{display:block;width:100%;margin:0 0 8px;border:0;outline:none;background:transparent;color:var(--lz-label);
-  font-family:var(--lz-content-font);font-size:30px;font-weight:600;line-height:1.5;letter-spacing:-.01em}
+  font-family:var(--lz-content-font);font-size:var(--lz-title-size,30px);font-weight:600;line-height:1.5;letter-spacing:-.01em}
 .lz-write-title::placeholder{color:var(--lz-label-3);opacity:.6}
 .lz-write-meta{font-size:11.5px;color:var(--lz-label-2);font-variant-numeric:tabular-nums;margin-bottom:36px;
   padding-bottom:14px;border-bottom:1px solid var(--lz-separator-soft)}
 .lz-write-body{min-height:56vh;color:var(--lz-label);font-family:var(--lz-content-font);font-size:var(--lz-content-size);line-height:var(--lz-line-height)}
+.lz-write-body :is(.cm-editor,.cm-scroller,.cm-content){outline:none}
 .lz-write-status{flex:0 0 30px;display:flex;align-items:center;gap:14px;padding:0 18px;position:absolute;bottom:0;left:0;right:0;z-index:5;
   background:var(--lz-glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
   border-top:1px solid var(--lz-separator-soft);font-size:11px;color:var(--lz-label-2)}
@@ -81,7 +90,7 @@ export const WRITE_CSS = `
 @media (prefers-reduced-transparency: reduce){.lz-write-bar,.lz-write-status{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--lz-bg-cell)}}
 @media (max-width: 1100px){.lz-write{grid-template-columns:210px minmax(0,1fr)}.lz-write-insp{display:none}}
 @media (max-width: 760px){.lz-write{grid-template-columns:minmax(0,1fr)}.lz-write-list{display:none}}
-`
+`)
 
 function blankNote() {
   return { id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title: '', body: '', tags: [], platforms: [], status: 'draft' }
@@ -129,12 +138,12 @@ export function createWriteModule(React, deps) {
       onCancel: (event) => { event.preventDefault(); if (!busy) onCancel() },
       style: { border: '1px solid var(--lz-separator)', borderRadius: '14px', padding: '22px', width: 'min(400px, 90%)', background: 'var(--lz-bg-cell)', color: 'var(--lz-label)', font: 'inherit' },
     },
-      h('h3', { id: labelId, style: { margin: '0 0 12px', fontSize: '15px' } }, '删除这篇笔记？'),
-      h('p', { style: { margin: '0 0 6px', fontSize: '13px' } }, target.note.title || target.note.body?.split('\n')[0]?.slice(0, 60) || '未命名笔记'),
-      h('p', { id: helpId, style: { margin: '0 0 12px', fontSize: '12px', color: 'var(--lz-label-2)' } }, target.libraryNote
+      h('h3', { id: labelId, style: { margin: '0 0 12px', fontSize: '1.08em' } }, '删除这篇笔记？'),
+      h('p', { style: { margin: '0 0 6px', fontSize: '.93em' } }, target.note.title || target.note.body?.split('\n')[0]?.slice(0, 60) || '未命名笔记'),
+      h('p', { id: helpId, style: { margin: '0 0 12px', fontSize: '.86em', color: 'var(--lz-label-2)' } }, target.libraryNote
         ? '内容库原文、附件与当前浏览器草稿将移到本机回收备份，不会永久销毁。'
         : '这篇本机草稿将移到当前浏览器的回收备份，不会永久销毁。'),
-      error ? h('p', { role: 'alert', style: { margin: '0 0 12px', fontSize: '12px', color: '#b0483d' } }, error) : null,
+      error ? h('p', { role: 'alert', style: { margin: '0 0 12px', fontSize: '.86em', color: 'var(--lz-error-text)' } }, error) : null,
       h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px' } },
         h('button', { className: 'lz-btn', type: 'button', disabled: busy, autoFocus: true, onClick: onCancel }, '取消'),
         h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', disabled: busy, onClick: onConfirm }, busy ? '正在移入备份…' : '删除笔记'),
@@ -143,7 +152,7 @@ export function createWriteModule(React, deps) {
   }
 
   /** 编辑器：换笔记重挂（key 计数器），自动保存换 id 不重挂。 */
-  function Editor({ post, onChange, notice, saving, onSave, onDelete, canDelete }) {
+  function Editor({ post, onChange, notice, saving, onSave, onDelete, canDelete, onDeck }) {
     const bodyRef = useRef(null)
     const viewRef = useRef(null)
     const currentPost = useRef(post)
@@ -155,7 +164,7 @@ export function createWriteModule(React, deps) {
     useEffect(() => {
       const view = createMarkdownEditor(bodyRef.current, currentPost.current.body, (body) => {
         if (!syncing.current) changeRef.current({ ...currentPost.current, body })
-      })
+      }, 'ink', {ink:'var(--lz-label)',accent:'var(--lz-content-accent)',codeBg:'var(--lz-fill-2)',codeInk:'var(--lz-label)',preBg:'var(--lz-fill-2)',preInk:'var(--lz-label)',quoteBg:'var(--lz-fill-2)',quoteInk:'var(--lz-label-2)'})
       viewRef.current = view
       view.focus()
       return () => { viewRef.current = null; view.destroy() }
@@ -199,10 +208,10 @@ export function createWriteModule(React, deps) {
         h('button', {
           className: 'lz-btn', type: 'button', 'aria-label': '删除笔记', title: '删除笔记',
           disabled: !canDelete, onClick: onDelete,
-          style: { border: '1px solid var(--lz-separator-soft)', color: 'var(--lz-label-2)' },
+          style: { color: 'var(--lz-label-2)' },
         }, '删除'),
-        h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: () => onChange(post) }, '转讲稿'),
-        h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', onClick: onSave, disabled: saving }, saving ? '保存中…' : 'AI 写作'),
+        h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: onSave, disabled: saving }, saving ? '保存中…' : '保存'),
+        h('button', { className: 'lz-btn lz-btn--prominent', type: 'button', onClick: onDeck, disabled: saving }, deps.translate?.('ppt.convert') || '生成 PPT'),
       ),
       h('div', { className: 'lz-write-scroll' },
         h('div', { className: 'lz-write-page' },
@@ -227,11 +236,11 @@ export function createWriteModule(React, deps) {
     )
   }
 
-  function WriteModule() {
+  function WriteModule({ postId, onGo } = {}) {
     const [posts, setPosts] = useState([])
     const [drafts, setDrafts] = useState(() => readDrafts(storageOrNull()))
     const [editorPost, setEditorPost] = useState(() => {
-      const lastId = readLastActive(storageOrNull())
+      const lastId = postId || readLastActive(storageOrNull())
       if (!lastId) return blankNote()
       return readDrafts(storageOrNull())[lastId] || blankNote()
     })
@@ -277,8 +286,8 @@ export function createWriteModule(React, deps) {
 
     // 首屏恢复了「上次打开」是内容库笔记时补一次取正文。
     useEffect(() => {
-      const lastId = readLastActive(storageOrNull())
-      if (!lastId || lastId.startsWith('draft-')) return
+      const lastId = postId || readLastActive(storageOrNull())
+      if (!lastId || (!postId && lastId.startsWith('draft-'))) return
       const sequence = ++openSequence.current
       api.get(`/post?id=${encodeURIComponent(lastId)}`).then((data) => {
         if (!alive.current || sequence !== openSequence.current || dirty.current) return
@@ -312,11 +321,11 @@ export function createWriteModule(React, deps) {
     const saveToLibrary = useCallback(() => {
       const run = async () => {
         const target = editorRef.current
-        const isDraft = target.id.startsWith('draft-')
+        const isDraft = target.id.startsWith('draft-') && !target.libraryNote
         const id = isDraft ? (savedIds.current.get(target.id) || '') : target.id
         if (removedIds.current.has(id || target.id)) return null
         const signature = `${id || target.id}\u0000${target.title}\u0000${target.body}`
-        if (lastSaved.current === signature) return null
+        if (lastSaved.current === signature) { dirty.current = false; return target }
         if (!id && !target.title.trim() && !target.body.trim()) return null
         setSaving(true)
         try {
@@ -325,11 +334,14 @@ export function createWriteModule(React, deps) {
           const saved = result.post
           if (isDraft) savedIds.current.set(target.id, saved.id)
           lastSaved.current = `${saved.id}\u0000${saved.title}\u0000${target.body}`
-          dirty.current = false
+          const latest = editorRef.current
+          const editing = latest.id === target.id && (latest.body !== target.body || latest.title !== target.title)
+          dirty.current = editing
+          const version = { ...(editing ? latest : target), id: saved.id, title: editing ? latest.title : saved.title, libraryNote: true }
           setDrafts((current) => {
             const next = { ...current }
             delete next[target.id]
-            next[saved.id] = { ...target, id: saved.id, title: saved.title, libraryNote: true }
+            next[saved.id] = version
             try {
               const s = storageOrNull()
               if (s) {
@@ -340,7 +352,7 @@ export function createWriteModule(React, deps) {
             return next
           })
           setEditorPost((current) => (current.id === target.id
-            ? { ...current, id: saved.id, title: saved.title, libraryNote: true }
+            ? { ...current, id: saved.id, title: current.title === target.title ? saved.title : current.title, libraryNote: true }
             : current))
           setNotice((current) => (current === storageWarning ? current : ''))
           await loadPosts()
@@ -377,6 +389,17 @@ export function createWriteModule(React, deps) {
       if (!dirty.current) return null
       return saveToLibrary()
     }, [saveToLibrary])
+
+    // Never silently fall back to another article when a save fails.
+    const startDeck = async () => {
+      const target = editorRef.current
+      if (!target.title.trim() && !target.body.trim()) return onGo?.('deck')
+      const sequence = openSequence.current
+      cancelPending()
+      const saved = dirty.current || !isLibraryNote(target, posts) ? await saveToLibrary() : target
+      if (!saved || !alive.current || sequence !== openSequence.current || dirty.current) return
+      onGo?.('deck', saved.id)
+    }
 
     // 换笔记才重挂编辑器；自动保存换 id 不重挂（光标保持）。
     const showNote = (note) => { setEditorKey((current) => current + 1); setEditorPost(note) }
@@ -488,14 +511,14 @@ export function createWriteModule(React, deps) {
         ),
         h('div', { className: 'lz-write-foot' },
           h('div', null, '本地内容库 · 自动保存'),
-          h('div', null, `文稿 ${h('b', null, String(rows.size))}`),
+          h('div', null, '文稿 ', h('b', null, String(rows.size))),
         ),
       ),
       error ? h('div', { role: 'alert', style: { flex: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--lz-label-2)', padding: '24px' } },
         error,
         h('button', { className: 'lz-btn lz-btn--tinted', type: 'button', onClick: loadPosts }, '重试'),
       ) : h(Editor, {
-        key: editorKey, post: editorPost, onChange: change, notice, saving, onSave: saveToLibrary, onDelete: requestDelete,
+        key: editorKey, post: editorPost, onChange: change, notice, saving, onSave: saveToLibrary, onDelete: requestDelete, onDeck: startDeck,
         canDelete: Boolean(editorPost.title || editorPost.body || rows.has(editorPost.id)),
       }),
       deleteTarget ? h(DeleteDialog, { target: deleteTarget, busy: deleteBusy, error: deleteError,

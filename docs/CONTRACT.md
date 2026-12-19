@@ -28,6 +28,8 @@
 }
 ```
 
+上述为旧配置的最小示例。`llm` 与 `image` 各增加 `route`（`magpie` / `direct`，留空兼容旧配置）、`protocol`、`credentialId`、`alternate`（未激活的另一条连接，不用于自动重试）。`image` 可选 `outputSize` 和 `quality`。新密钥单独由 DSH credentials 存储；凭据记录按模块、连接方式、服务商及地址隔离。`apiKey` 只为兼容旧配置保留。
+
 对外（给浏览器）只返回脱敏视图：
 
 ```json
@@ -75,9 +77,9 @@
   - 带 `anchorHeading` 且命中二级标题 → 该小节首段之后
   - 其余 → 追加文末（尾图）
 - `generateImage({ prompt, size })` → `{ buffer, ext }`；`provider === 'none'` 时抛出可读错误
-- 生图请求：`POST <endpoint>/images/generations`，JSON `{ model, prompt, size, n: 1, response_format: 'b64_json' }`，
+- Magpie / OpenAI 兼容生图请求：`POST <endpoint>/images/generations`，JSON `{ model, prompt, size, n: 1, response_format: 'b64_json' }`，
   头 `authorization: Bearer <apiKey>`（本机网关且密钥为空时不发该头）；响应 `{ data: [{ b64_json }] }` 或 `{ data: [{ url }] }`（再 GET 取字节）。
-  上游对 `response_format`/`size` 报 400/422 时自动降级重试，最多三次。
+  兼容模式按接口反馈处理可选参数。OpenAI 原生 GPT Image 不发送 `response_format`；Gemini 使用 `x-goog-api-key`、`models/{id}:generateContent` 和 `inlineData`。直连模式不回退 Magpie。
 
 ## 发布（lib/publish.js）
 
@@ -116,6 +118,9 @@ GET/HEAD：
 - `/posts` → `{ library, posts }`
 - `/post?id=` → `{ post, meta, variants }`（`variants` 已应用平台级微调）
 - `/settings` → `{ settings: publicSettings() }`
+- `/settings/llm` → `{ llm, image, keyStore }`；每项只有 `route`、`revision`、`magpie`、`direct`。各连接含 `endpoint`、`protocol`、`model`、`hasKey`、`outputSize` 和 `quality`，不返回密钥及底层凭据标识。
+- `/settings/model` → `{ llm: { provider, model, local, configured, canConfigureLocal } }`，不返回密钥、地址或其他账户信息
+- `/settings/image-model` → `{ image: { provider, model, local, configured, canConfigureLocal } }`，只读生图接口的脱敏信息
 - `/render?id=&platform=&theme=&footnotes=&macCode=` → `{ platform, label, issues, variant }`
   - `variant.html` 对公众号是发布用内联 HTML，对小红书/头条/抖音/博客是预览用富文本 HTML（`renderRichHtml`）；
     X 不生成 `variant.html`（线程用 `variant.tweets`）。`theme` 接受 `THEME_IDS` 全部 8 个 id。
@@ -128,6 +133,10 @@ POST（需 `x-luozhi-request: 1` + 同源 + `content-type: application/json`）�
 - `/post` `{ id?, title, body, tags?, summary? }` → `{ ok, created, post }`（无 `id` 新建，有 `id` 覆盖保存）
 - `/post/meta` `{ id, op: 'override'|'metric', platform?, title?, body?, digest?, views?… }` → `{ ok, meta, variants? }`
 - `/settings` `{ postsRoot?, llm?, voice?, image?, accounts? }` → `{ ok, settings }`
+- `/settings/llm` `{op:'models',kind:'llm'|'image',draft}` 仅查询用户所选接口。`{op:'save',changes:{llm?:draft,image?:draft}}` 只更新提交的区域，全部预校验并在一次写盘内保存；`draft` 含 `revision`、`route`、该通道的连接参数及可选的新 `apiKey`。密钥与接入授权只在用户界面提交，旧 `/settings` 不接受新模型密钥。
+- `/settings/model` `{ op: 'models' }` 从已配置的文本接口读取可选 ID，返回 `{ models }`；`{ op: 'set-model', model, previous? }` 仅切换落纸模型名，返回 `{ llm }`，不会触发推理
+- `/settings/model` `{ op: 'connect-local', endpoint, model }` 仅允许用户首次接入本机免密网关；已有连接或存有密钥时拒绝更改地址。
+- `/settings/image-model` 同样支持 `models`、`set-model`、`connect-local`，仅读写 `image`；列表按输出类型筛选，缺少标注时按接口或名称判断。保存返回 `{ image }`，不会发起生图。
 - `/trash` `{ id }` → `{ ok, id, trashed, path }`
 - `/images/cover` `{ id, theme? }` → `{ ok, path, name, svg }`
 - `/images/save` `{ id, dataUrl, slot? }` → `{ ok, path, name }`（浏览器 canvas 光栅化后的 PNG）

@@ -9,7 +9,9 @@
 // 风格四选（editorial / minimal-flat / warm-film / tech-diagram）与
 // VISUAL_STYLES 一致；图位规划随风格即时重算。
 
-export const GALLERY_CSS = `
+import { uiStyles } from '../appearance.js'
+
+export const GALLERY_CSS = uiStyles(`
 .lz-gallery{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr);min-width:0}
 .lz-gallery-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--lz-separator-soft);background:var(--lz-bg)}
 .lz-gallery-side-head{padding:16px 16px 10px}
@@ -60,7 +62,7 @@ export const GALLERY_CSS = `
 @media (prefers-reduced-motion: reduce){.lz-gallery-busy{animation-duration:2s}}
 @media (prefers-reduced-transparency: reduce){.lz-gallery-bar,.lz-gallery-status{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--lz-bg-cell)}}
 @media (max-width: 900px){.lz-gallery{grid-template-columns:minmax(0,1fr)}.lz-gallery-side{display:none}.lz-gallery-slot[data-role="cover"]{grid-column:span 1}}
-`
+`)
 
 /** 风格色卡（展示用小色块，取自各风格描述的主观印象色）。 */
 export const STYLE_SWATCHES = {
@@ -117,7 +119,7 @@ export function createGalleryModule(React, deps) {
         h('div', { className: 'lz-gallery-bar' },
           h('span', { className: 'crumb' }, plan?.title ?? '图库'),
           h('span', { className: 'sp' }),
-          busy ? h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--lz-label-2)' } },
+          busy ? h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '.86em', color: 'var(--lz-label-2)' } },
             h('span', { className: 'lz-gallery-busy', 'aria-hidden': true }), busy) : null,
         ),
         h('div', { className: 'lz-gallery-scroll' },

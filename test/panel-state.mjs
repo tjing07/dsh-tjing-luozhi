@@ -265,7 +265,7 @@ module.apply({
     slots: {
       inject: (name, run) => run(),
       register: (options, component) => {
-        if (options.name === 'main') Panel = component
+        if (options.name === 'main' && options.key === 'luozhi') Panel = component
         return () => {}
       },
     },

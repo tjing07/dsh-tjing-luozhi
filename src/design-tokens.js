@@ -219,9 +219,11 @@ export function applySkinTokens(target, skinId, mode = 'auto') {
   const { values, skin, mode: resolved } = resolveSkin(skinId, mode)
   for (const [key, value] of Object.entries(values)) {
     // 驼峰转 kebab：bgCell → bg-cell
-    const cssName = '--lz-' + key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+    const cssName = '--lz-' + key.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCase()
     host.style.setProperty(cssName, value)
+    if (key === 'accentText') host.style.setProperty('--lz-content-accent', value)
   }
+  host.style.setProperty('--lz-error-text', resolved === 'dark' ? '#ff9f95' : '#ad3025')
   host.style.setProperty('color-scheme', resolved)
   host.dataset.lzSkin = skin.id
   host.dataset.lzMode = resolved

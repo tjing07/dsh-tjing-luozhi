@@ -264,7 +264,7 @@ try {
   for (const path of ['/api/luozhi/render', '/api/luozhi/asset', '/api/luozhi/images/plan']) {
     assert.deepEqual(routes.get(path).methods, ['GET', 'HEAD'], path)
   }
-  for (const path of ['/api/luozhi/settings']) {
+  for (const path of ['/api/luozhi/settings','/api/luozhi/settings/model','/api/luozhi/settings/image-model','/api/luozhi/settings/llm']) {
     assert.deepEqual(routes.get(path).methods, ['GET', 'HEAD', 'POST'])
   }
   for (const path of ['/api/luozhi/publish', '/api/luozhi/images/cover', '/api/luozhi/images/insert']) {

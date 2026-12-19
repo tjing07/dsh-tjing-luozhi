@@ -48,7 +48,7 @@ else {
   const mod = spec.factory((name) => (name === 'react' ? React : undefined))
   let Panel = null
   mod.apply({
-    slots: { inject: (n, run) => run(), register: (o, c) => { if (o.name === 'main') Panel = c; return () => {} } },
+    slots: { inject: (n, run) => run(), register: (o, c) => { if (o.name === 'main' && o.key === 'luozhi') Panel = c; return () => {} } },
     locale: { register: () => () => {}, bind: () => (k) => k },
     effect: (fn) => { const c = fn(); return typeof c === 'function' ? c : () => {} },
   })

@@ -237,8 +237,8 @@ function themeFor(colors) {
     '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'currentColor' },
     '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'color-mix(in srgb,currentColor 15%,transparent)' },
     '.lz-md-heading': { fontWeight: '700', lineHeight: '1.4', paddingTop: '.45em', paddingBottom: '.2em', color: c.ink },
-    '.lz-md-h1': { fontSize: '1.75em', borderBottom: `2px solid ${c.accent}`, paddingBottom: '.3em' },
-    '.lz-md-h2': { fontSize: '1.45em', borderLeft: `4px solid ${c.accent}`, paddingLeft: '.5em', color: c.ink },
+    '.lz-md-h1': { fontSize: '1.75em' },
+    '.lz-md-h2': { fontSize: '1.45em', color: c.ink },
     '.lz-md-h3': { fontSize: '1.22em', color: c.accent },
     '.lz-md-h4, .lz-md-h5, .lz-md-h6': { fontSize: '1.08em', color: c.accent },
     '.lz-md-strong': { fontWeight: '700', color: c.ink },
@@ -270,8 +270,7 @@ export function syncMarkdown(view, body) {
   return true
 }
 
-export function createMarkdownEditor(parent, body, onChange, themeId = 'ink') {
-  const colors = editorThemeColors(themeId)
+export function createMarkdownEditor(parent, body, onChange, themeId = 'ink', colors = editorThemeColors(themeId)) {
   const view = new EditorView({
     parent,
     state: EditorState.create({ doc: body, extensions: [

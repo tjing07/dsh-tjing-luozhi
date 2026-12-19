@@ -1,12 +1,12 @@
 {
   "name": "dsh-tjing-luozhi",
-  "version": "0.0.1",
+  "version": "0.0.7",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/agents-module.mjs && node test/research-module.mjs && node test/gallery-module.mjs && node test/deck-module.mjs && node test/write-module.mjs && node test/design.mjs && node test/live-editor.mjs && node test/table-editor.mjs && node test/table-host.mjs && node test/notes.mjs && node test/config.mjs && node test/images.mjs && node test/assistant.mjs && node test/publish.mjs && node test/api.mjs && node test/journey.mjs && node test/writing-flow.mjs && node test/panels.mjs && node test/panel-state.mjs && node test/client.mjs && node test/host.mjs && node test/deck.mjs && node test/smoke.mjs"
+    "test": "node test/agents-module.mjs && node test/research-module.mjs && node test/gallery-module.mjs && node test/deck-module.mjs && node test/deck-writer.mjs && node test/deck-projects.mjs && node test/presentation.mjs && node test/write-module.mjs && node test/design.mjs && node test/preferences.mjs && node test/model-routes.mjs && node test/live-editor.mjs && node test/table-editor.mjs && node test/table-host.mjs && node test/notes.mjs && node test/config.mjs && node test/images.mjs && node test/assistant.mjs && node test/publish.mjs && node test/api.mjs && node test/journey.mjs && node test/writing-flow.mjs && node test/panels.mjs && node test/panel-state.mjs && node test/client.mjs && node test/host.mjs && node test/deck.mjs && node test/smoke.mjs"
   },
   "type": "module",
-  "description": "落纸 — 本地 Markdown 写作台：边写边排版，生成封面与 AI 配图，发布到公众号、小红书、X、头条号、抖音或静态博客。",
+  "description": "落纸 — 写作与 PPT 创作工作台。按主题生成、保存和改写演示，带讲稿排练、放映并导出可编辑的 PowerPoint。",
   "license": "MIT",
   "author": "hijoywell",
   "keywords": [
@@ -61,6 +61,12 @@
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "^1.8.1",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "jszip": "3.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
   }
 }

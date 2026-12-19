@@ -4,17 +4,19 @@ Write Markdown in DSH, then typeset, illustrate, deck, research, and dispatch ag
 
 ## v2 Workbench
 
-Five modules switch from the left icon rail; the skin menu (top right) swaps six design languages live:
+Switch modules from the left icon rail. The Settings gear is in the lower left:
 
 | Module | What it does |
 |---|---|
 | **Write** | Three columns: post list / live-preview editor / inspector. Autosave 0.8s after typing; editor never remounts on id change. Inspector holds AI tools and image-slot planning |
-| **Deck** | Markdown structure becomes a slide outline (title/section/bullets/quote/code/table), filmstrip per-slide preview, eight themes, exports a standalone HTML deck |
+| **PPT Studio** | Enter a brief, optionally select an article, edit the outline and speaker notes, choose one of four designs, present and export editable PPTX or offline HTML |
 | **Gallery** | Plans cover + inline slots from your headings, four visual styles re-derive prompts, one click inserts into the article |
 | **Research** | Topic outlines, viral-article teardowns, idea inbox promotion — all output lands in the library |
 | **Agents** | Task ledger + dispatch prompts: write a goal, pick a role (write/research/image/deck), paste the prompt into a conversation; the executing agent reports back via `agents op=record` |
 
 See [PRODUCT.zh.md](docs/PRODUCT.zh.md) for capabilities and limits, [REBUILD.md](docs/REBUILD.md) for the v2 architecture.
+
+**PPT Studio:** Open Luo Zhi in the DSH sidebar, then select PPT Studio on its home page or inner icon rail. No article is required. Specify a topic, audience and target duration and generate a deck directly or review the outline first. AI generation sends your brief and any selected article (up to 16,000 body characters) to the configured model. Offline extraction works with supplied facts only. You can also create blank slides. A single-page AI revision is only applied after review. Local projects autosave separately from posts and exports; wait for the save indicator, then reopen from My decks. Rehearse with notes and a timer, or present without notes. Change design without calling the model.
 
 ## Install
 
@@ -33,17 +35,22 @@ After changing `client.js` or `index.js`, reload the plugin (disable and re-enab
 | `images` | Slot planning, offline covers, AI generation, anchored insert |
 | `publish` | Export bundle or call configured platform APIs (`dryRun` rehearses) |
 | `agents` | Agent task ledger (`op`: dispatch / list / read / record / remove) |
+| `deck` | `options`, `outline`, `revise` (use `ai` explicitly), `list`, `read`, `save`, `trash`, `export` (slides or project ID) |
 | `ideas` / `viral` / `assistant` / `metrics` | Ideas / teardowns / writing assistant / metrics |
 | `trash` | Recoverable archive, never hard-deleted |
-| `settings` | Storage path and account status |
+| `settings` | Storage and account status; `op=connections` shows active routes without exposing keys |
 
-## Skins
+## Settings
 
-Six token-based design languages (`src/design-tokens.js`), switchable and remembered:
+Appearance remembers the theme, interface font, and base size (12–20 px, default 14 px) locally. Open the font picker to search grouped families and preview their local fonts before choosing; missing fonts fall back without downloading anything. It does not resize article content or exported slides. The six themes are:
+
+The **reading width** slider (520–1440 px, default 700 px) adjusts the writing column in real time and remembers the setting. The available panel width is still the upper bound; typography, other modules and exports are unchanged. Use **Default width** to reset just this value. Editor headings and the focused editor no longer add decorative borders.
 
 Study (paper & ink) / Atelier (dark studio) / Frameless (minimal) / macOS Daylight / **Jade (default)** / Warm Paper.
 
-Change the default by editing `DEFAULT_SKIN` in `src/design-tokens.js`.
+**LLM settings** shows two rows: text and image. Click a model to load the choices; selecting a model saves it immediately. Open **Advanced** for manual IDs, credentials and provider changes, then click **Save**. Each row supports Magpie, OpenAI, Gemini or a custom OpenAI-compatible API; text also supports DeepSeek. OpenAI image settings include size and quality, Gemini offers aspect ratios.
+
+New keys are stored in the DSH credential service, never returned to the dialog. A saved key is retained only for the same endpoint and provider. Each model remembers its last saved Magpie and direct connection. Changing the active connection is an explicit user action; no direct request falls back to Magpie.
 
 ## Library
 
@@ -52,6 +59,8 @@ Default `~/.dsh/luozhi`, overridable via `LUOZHI_HOME`, `LUOZHI_POSTS`, `LUOZHI_
 ```
 ~/.dsh/luozhi/
   settings.json        local config (path, image API, accounts)
+  deck-projects/       editable presentations, with recoverable trash in trash/
+  presentations/       separate PPTX / HTML exports
   posts/<id>/
     post.md            single source of truth
     assets/            covers and illustrations
@@ -67,7 +76,7 @@ Default `~/.dsh/luozhi`, overridable via `LUOZHI_HOME`, `LUOZHI_POSTS`, `LUOZHI_
 ```bash
 npm ci --ignore-scripts
 npm run build          # bundles src into client.js
-npm test               # 25 test files: editor, design system, modules, API, host, state machine
+npm test               # editor, modules, API, credentials, model routing and state machine
 ```
 
 ## License

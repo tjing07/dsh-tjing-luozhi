@@ -5,7 +5,9 @@
 // agents op=record 回写阶段与日志，作战室就能看到进展。
 // 状态机 queued → running → done | blocked。
 
-export const AGENTS_CSS = `
+import { uiStyles } from '../appearance.js'
+
+export const AGENTS_CSS = uiStyles(`
 .lz-agents{flex:1;min-height:0;display:grid;grid-template-columns:264px minmax(0,1fr);min-width:0}
 .lz-agents-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--lz-separator-soft);background:var(--lz-bg)}
 .lz-agents-side-head{padding:16px 16px 6px}
@@ -58,7 +60,7 @@ export const AGENTS_CSS = `
 @keyframes lz-aspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.lz-agents-busy{animation-duration:2s}}
 @media (max-width: 940px){.lz-agents{grid-template-columns:minmax(0,1fr)}.lz-agents-side{display:none}}
-`
+`)
 
 /** 角色图标。 */
 const ROLE_GLYPHS = { write: '墨', research: '星', image: '采', deck: '简' }
@@ -145,7 +147,7 @@ export function createAgentsModule(React, deps) {
           h('h3', null, '还没有进行中的任务'),
           h('p', null, '左侧写下目标派发；提示词复制到对话里，DSH 的 Agent 就会开工，进展会回到这里。'),
         ),
-        notice ? h('div', { role: 'status', style: { fontSize: '12px', color: 'var(--lz-label-2)', padding: '6px 2px' } }, notice) : null,
+        notice ? h('div', { role: 'status', style: { fontSize: '.86em', color: 'var(--lz-label-2)', padding: '6px 2px' } }, notice) : null,
       ),
     )
   }

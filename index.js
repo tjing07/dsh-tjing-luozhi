@@ -11,6 +11,13 @@
 import { parseBlocks, countChars } from './lib/markdown.js'
 import { PLATFORM_IDS, getPlatform, platformRows } from './lib/platforms.js'
 import { registerApi } from './lib/api.js'
+import { planPresentation, presentationOptions, savePresentation } from './lib/presentation.js'
+import { listDeckProjects, readDeckProject, saveDeckProject, trashDeckProject } from './lib/deck-projects.js'
+import { reviseSlide } from './lib/deck-writer.js'
+import { modelInfo, listModels, selectModel } from './lib/model-settings.js'
+import { bindModelKeys } from './lib/model-keys.js'
+import { modelConfiguration } from './lib/model-routes.js'
+import { DESIGNS, LAYOUTS } from './lib/slide-design.js'
 import {
   previewDocument,
   renderDouyin,
@@ -46,7 +53,7 @@ export const inject = ['tools']
 
 const ACTIONS = [
   'platforms', 'list', 'read', 'create', 'update', 'render', 'preview',
-  'publish', 'trash', 'settings', 'images', 'ideas', 'viral', 'assistant', 'cards', 'metrics', 'agents',
+  'publish', 'trash', 'settings', 'images', 'ideas', 'viral', 'assistant', 'cards', 'metrics', 'agents', 'deck',
 ]
 
 /**
@@ -139,12 +146,22 @@ function resolvePlatforms(requested, post) {
   return [...new Set(list)]
 }
 
+const deckSlide = {
+  type: 'object', additionalProperties: false, required: ['kind', 'title'], properties: {
+    kind: { type: 'string', enum: Object.keys(LAYOUTS) }, title: { type: 'string', maxLength: 30 },
+    subtitle: { type: 'string', maxLength: 64 }, notes: { type: 'string', maxLength: 600 },
+    items: { type: 'array', maxItems: 3, items: { type: 'object', additionalProperties: false, required: ['label'], properties: {
+      label: { type: 'string', maxLength: 12 }, detail: { type: 'string', maxLength: 44 },
+    } } },
+  },
+}
+
 /** The tool definition. */
 function definition() {
   return {
     name: 'luozhi',
     description:
-      '落纸：自媒体全链路写作工作台。支持灵感收集与网页剪藏(ideas)、爆款文章拆解(viral)、'
+      '落纸：写作与演示工作台。支持按要求生成 PPT 大纲和可编辑 PowerPoint (deck)、灵感收集与网页剪藏(ideas)、爆款文章拆解(viral)、'
       + 'AI标题工坊与去AI味润色/合规体检(assistant)、多平台排版(render/preview)、小红书3:4多页图文卡片(cards)、'
       + 'AI上下文配图与小节精准插入(images)、多端发布与公众号正文自动传图(publish)及效果复盘(metrics)。',
     parameters: {
@@ -165,7 +182,8 @@ function definition() {
             + 'images 配图（op=plan|cover|generate|insert）；'
             + 'metrics 平台微调与发布复盘（op=read|override|record）；'
             + 'agents Agent 任务台账（op=dispatch|list|read|record|remove），执行 Agent 用 record 回报阶段与日志；'
-            + 'trash 移入可恢复备份；settings 查看配置状态。',
+            + 'deck 独立演示文稿：op=options|outline|revise|list|read|save|trash|export。outline 仅需 prompt，id 可选指参考文章。revise 用 slide、page、pages 和 instruction 只改一页，返回候选，不自动覆盖。仅用户要求调用写作模型时传 mode=ai。list/read 查看演示库；save 保存完整 draft，更新和 trash 需 projectId 与 revision；export 用 slides 或 projectId。'
+            + 'trash 移入可恢复备份；settings 查看配置状态，op=connections 查看文本与生图的接入方式。文本模型 op=model|models|set-model，生图模型 op=image-model|image-models|set-image-model，分别查询当前、读取候选、切换模型。仅用户明确要求时切换。接入授权与密钥仅由用户在 LLM 配置中操作。',
         },
         id: {
           type: 'string',
@@ -193,7 +211,23 @@ function definition() {
           type: 'number',
           description: '配图插到正文第 n 段之后（只数普通段落，跳过标题/列表/引用/代码/表格）；用于在文章中间任意段落配图。',
         },
-        prompt: { type: 'string', description: 'AI 生图提示词或改写指令。' },
+        model: { type: 'string', maxLength: 256, description: 'settings 的 set-model 或 set-image-model 使用：落纸相应网关的完整模型 ID。' },
+        prompt: { type: 'string', description: 'PPT 主题或生成要求、生图提示词或改写指令。' },
+        audience: { type: 'string', description: 'PPT 受众。' },
+        purpose: { type: 'string', description: 'PPT 场景或目标。' },
+        duration: { type: 'integer', minimum: 0, maximum: 120, description: '演讲分钟数，0 为自动。' },
+        projectId: { type: 'string', description: '演示项目 UUID，与文章 id 无关。' },
+        revision: { type: 'integer', minimum: 0, description: '新建为 0，更新用 read 返回的 revision。' },
+        draft: { type: 'object', additionalProperties: true, description: '演示草稿：prompt 或 slides，及可选 name、design、purpose、audience、duration、pages、mode、step 等。更新传完整草稿。' },
+        instruction: { type: 'string', description: '仅对当前页的修改要求。' },
+        slide: deckSlide,
+        page: { type: 'integer', minimum: 1, maximum: 12, description: '从 1 开始的页码。' },
+        pages: { type: 'integer', minimum: 3, maximum: 12 },
+        density: { type: 'string', enum: ['concise', 'regular'] },
+        design: { type: 'string', enum: Object.keys(DESIGNS) },
+        format: { type: 'string', enum: ['pptx', 'html'] },
+        mode: { type: 'string', enum: ['ai', 'local'] },
+        slides: { type: 'array', minItems: 3, maxItems: 12, items: deckSlide },
         url: { type: 'string', description: '用于灵感网页剪藏、爆款拆解抓取或发布链接记录的 http(s) 网址。' },
         text: { type: 'string', description: '灵感正文或待拆解的爆款文章原文。' },
         stage: { type: 'string', enum: ['inbox', 'planned', 'drafted'], description: '灵感阶段。' },
@@ -249,6 +283,37 @@ function definition() {
     },
     async execute(args) {
       switch (args.action) {
+        case 'deck': {
+          if (!args.op || args.op === 'options') return { ok: true, summary: `PPT 模板：${Object.keys(DESIGNS).join(' / ')}。`, data: presentationOptions() }
+          if (args.op === 'outline') {
+            const data = await planPresentation({ ...args, mode: args.mode || 'local' })
+            return { ok: true, summary: `已生成 ${data.slides.length} 页大纲（${data.mode}）。${data.warning}\n${JSON.stringify(data.slides)}`, data }
+          }
+          if (args.op === 'revise') {
+            const slide = await reviseSlide(args)
+            return { ok: true, summary: `第 ${args.page} 页候选（未写入）：${JSON.stringify(slide)}`, data: { slide } }
+          }
+          if (args.op === 'list') {
+            const projects = await listDeckProjects()
+            const rows = projects.map(p => `${p.title} · ${p.total} 页 · ${p.projectId} · v${p.revision}`)
+            return { ok: true, summary: rows.join('\n') || '还没有演示文稿。', data: { projects } }
+          }
+          if (args.op === 'read' || args.op === 'save') {
+            const data = args.op === 'read' ? await readDeckProject(args.projectId) : await saveDeckProject(args)
+            const info = `${data.title} · ${data.projectId} · v${data.revision}`
+            return { ok: true, summary: args.op === 'save' ? `已存入演示库：${info}` : `${info}\n${JSON.stringify(data.draft)}`, data }
+          }
+          if (args.op === 'trash') {
+            const data = await trashDeckProject(args)
+            return { ok: true, summary: '已将演示项目移至本机回收备份，已导出的文件不受影响。', data }
+          }
+          if (args.op === 'export') {
+            const draft = args.projectId && !args.slides ? (await readDeckProject(args.projectId)).draft : args
+            const data = await savePresentation({ slides: draft.slides, design: args.design ?? draft.design, format: args.format })
+            return { ok: true, summary: `已导出 ${data.total} 页：${data.path}`, data }
+          }
+          throw new Error('未知的 PPT 操作。')
+        }
         case 'platforms':
           return {
             ok: true,
@@ -418,13 +483,33 @@ function definition() {
         }
 
         case 'settings': {
+          if (args.op === 'connections') {
+            const config=modelConfiguration()
+            const data={keyStore:config.keyStore}
+            for (const kind of ['llm','image']) {
+              const {route}=config[kind]
+              const {model,protocol}=config[kind][route]
+              data[kind]={route,protocol,model,configured:modelInfo(kind).configured}
+            }
+            const name=entry=>!entry.configured?'未配置':entry.route==='magpie'?'Magpie':`直连 (${entry.protocol})`
+            return {ok:true,summary:`文本：${name(data.llm)}；生图：${name(data.image)}；凭据服务：${data.keyStore?'可用':'不可用'}`,data}
+          }
+          const kind = ['image-model','image-models','set-image-model'].includes(args.op) ? 'image' : 'llm'
+          if (args.op === 'models' || args.op === 'image-models') {
+            const data = await listModels(kind)
+            return {ok:true,summary:data.models.join('\n'),data}
+          }
+          if (['model','set-model','image-model','set-image-model'].includes(args.op)) {
+            const info = args.op.startsWith('set-') ? await selectModel(kind,args.model) : modelInfo(kind)
+            return {ok:true,summary:`落纸${kind==='image'?'生图':'文本'}模型：${info.configured ? info.model : '未启用'}`,data:{[kind]:info}}
+          }
           const { publicSettings } = await import('./lib/config.js')
           const settings = publicSettings()
           return {
             ok: true,
             summary: `当前笔记保存目录：${settings.postsRoot}${settings.customized ? '（自定义）' : '（默认）'}；`
-              + `AI 写作模型：${settings.llm.provider === 'none' ? '本地引擎' : settings.llm.provider}；`
-              + `AI 生图：${settings.image.provider === 'none' ? '未配置' : settings.image.provider}；`
+              + `AI 写作模型：${modelInfo('llm').configured ? settings.llm.model : '未启用'}；`
+              + `AI 生图：${modelInfo('image').configured ? settings.image.model : '未配置'}；`
               + `公众号：${settings.accounts.wechat.hasSecret ? '已配置' : '未配置'}。`,
             data: { settings },
           }
@@ -692,6 +777,10 @@ export function apply(ctx, config = {}) {
     configureSettings({ postsRoot: patchPostsRoot })
     setRuntimePostsRoot(patchPostsRoot)
   }
-  ctx.effect(() => ctx.tools.register(definition()), 'luozhi: tool')
+  ctx.effect(() => {
+    const unregister = ctx.tools.register(definition())
+    const release = bindModelKeys(ctx)
+    return () => { release(); return unregister?.() }
+  }, 'luozhi: tool')
   registerApi(ctx)
 }

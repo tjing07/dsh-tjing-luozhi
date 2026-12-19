@@ -8,6 +8,8 @@
 import assert from 'node:assert/strict'
 import { SKIN_IDS, SKINS, SKIN_TOKENS, DEFAULT_SKIN, resolveSkin, applySkinTokens, TOKEN_NAMES } from '../src/design-tokens.js'
 import { createAppShell, readStoredSkin, writeStoredSkin, MODULE_IDS, APP_CSS } from '../src/app.js'
+import { createSettings } from '../src/preferences.js'
+import { readAppearance } from '../src/appearance.js'
 
 let passed = 0
 const failures = []
@@ -82,9 +84,11 @@ function collect(node, out = []) {
 }
 const nodes = collect(tree)
 const railButtons = nodes.filter((node) => node.props?.className === 'lz-rail-btn')
-check('图标栏 7 个按钮（5 模块 + 全屏 + 皮肤）', railButtons.length === 7, `got ${railButtons.length}`)
-const skinOptions = nodes.filter((node) => node.props?.className === 'lz-skin-opt')
-check('皮肤菜单 6 项', skinOptions.length === 6)
+check('图标栏 7 个按钮（5 模块 + 全屏 + 设置）', railButtons.length === 7, `got ${railButtons.length}`)
+check('底部进入设置对话框', railButtons.at(-1).props['aria-label']==='设置' && railButtons.at(-1).props['aria-haspopup']==='dialog')
+const { Appearance } = createSettings(React)
+const skinOptions = collect(Appearance({prefs:readAppearance(storage)})).filter(node => node.props?.className === 'lz-skin-opt')
+check('设置内有 6 款皮肤并标记当前选择', skinOptions.length === 6 && skinOptions.filter(n=>n.props['aria-pressed']).length===1)
 const icons = nodes.filter((node) => node.props?.viewBox === '0 0 24 24')
 check('图标全部带无障碍属性', icons.length >= 6 && icons.every((node) => node.props['aria-hidden'] === true))
 const labeled = railButtons.filter((node) => node.props['aria-label'])

@@ -1,7 +1,8 @@
-import { createAppShell, readStoredSkin, writeStoredSkin } from './app.js'
+import { createAppShell } from './app.js'
+import { settingsDictionary } from './preferences.js'
 import { noteRequest } from './notes.js'
 import { createWriteModule } from './modules/write.js'
-import { createDeckModule } from './modules/deck.js'
+import { createDeckModule, deckDictionary } from './modules/deck.js'
 import { createGalleryModule } from './modules/gallery.js'
 import { createResearchModule } from './modules/research.js'
 import { createAgentsModule } from './modules/agents.js'
@@ -12,7 +13,7 @@ import { createAgentsModule } from './modules/agents.js'
 //   - `sidebar.panellist` entry `luozhi` — 左侧入口。
 //   - `main` keyed panel `luozhi` — 五模块工作台。
 //
-// v2 结构：app.js 提供图标栏路由（写作/讲稿/图库/调研/Agent）与
+// v2 结构：app.js 提供图标栏路由（写作/PPT 创作/图库/调研/Agent）与
 // design-tokens 六皮肤；五个模块各自拉取 Host 接口。
 // Host 半区（工具 + HTTP 路由）不变。
 window.__ModuleLoader__.load({
@@ -27,15 +28,17 @@ window.__ModuleLoader__.load({
 
     const zh = {
       'panel.title': '落纸',
-      'nav.write': '写作', 'nav.deck': '讲稿', 'nav.gallery': '图库',
+      ...deckDictionary.zh,
+      'nav.write': '写作', 'nav.deck': 'PPT 创作', 'nav.gallery': '图库',
       'nav.research': '调研', 'nav.agents': 'Agent',
-      'skin.switch': '切换皮肤',
+      ...settingsDictionary.zh,
     }
     const en = {
       'panel.title': 'Luo Zhi',
-      'nav.write': 'Write', 'nav.deck': 'Deck', 'nav.gallery': 'Gallery',
+      ...deckDictionary.en,
+      'nav.write': 'Write', 'nav.deck': 'PPT Studio', 'nav.gallery': 'Gallery',
       'nav.research': 'Research', 'nav.agents': 'Agents',
-      'skin.switch': 'Switch skin',
+      ...settingsDictionary.en,
     }
 
     const storageOrNull = () => {
@@ -46,15 +49,22 @@ window.__ModuleLoader__.load({
       // noteRequest 带 404/401/403 的中文诊断与 error.status，
       // write 模块的「上次打开失效即清理」依赖 status === 404。
       get: (path) => noteRequest(`${API}${path}`),
-      post: (path, body) => noteRequest(`${API}${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-luozhi-request': '1' },
-        body: JSON.stringify(body),
-      }),
+      post: (path, body) => {
+        const json = JSON.stringify(body)
+        return noteRequest(`${API}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-luozhi-request': '1' },
+          body: json,
+          // Let an in-flight small autosave finish when the tab closes.
+          keepalive: path === '/deck/project' && new Blob([json]).size < 60000,
+        })
+      },
     }
 
-    const write = createWriteModule(React, { api, storage: storageOrNull() })
-    const deck = createDeckModule(React, { api })
+    let t = (key) => zh[key] ?? key
+    const translate = key => { const s = t(key); return s && s !== key ? s : zh[key] ?? key }
+    const write = createWriteModule(React, { api, storage: storageOrNull(), translate })
+    const deck = createDeckModule(React, { api, translate })
     const gallery = createGalleryModule(React, { api })
     const research = createResearchModule(React, { api })
     const agents = createAgentsModule(React, { api })
@@ -65,7 +75,7 @@ window.__ModuleLoader__.load({
       gallery: gallery.GalleryModule,
       research: research.ResearchModule,
       agents: agents.AgentsModule,
-    }, { storage: storageOrNull() })
+    }, { storage: storageOrNull(), api, translate })
 
     function PanelIcon() {
       // 落纸 glyph：与 icon.svg 同款「纸 + 笔」——实心文档 + 四条横线，
@@ -80,16 +90,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    let t = (key) => zh[key] ?? key
-    let dictionariesRegistered = false
-
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         try {
           ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'luozhi: dictionaries')
           t = ctx.locale.bind(NS)
-          dictionariesRegistered = true
         } catch {
           // Without the locale service the panel still works in Chinese.
         }

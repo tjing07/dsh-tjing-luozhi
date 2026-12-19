@@ -1,141 +1,84 @@
-/**
- * 讲稿模块回归：组件树、主题清单、API 接线（stub api 记录调用）。
- * 运行：node test/deck-module.mjs
- */
-
-import { createDeckModule } from '../src/modules/deck.js'
-import { DECK_THEMES } from '../src/modules/deck.js'
+// Use real React for all three states. Content is data, not executable HTML.
+import assert from 'node:assert/strict'
+import * as React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createDeckModule, withLayout, moveSlide, parsePages } from '../src/modules/deck.js'
+import { deckDictionary, SAMPLE } from '../src/modules/deck-copy.js'
+import { DECK_CSS } from '../src/modules/deck-css.js'
+import { navigationTarget, clock } from '../src/modules/deck-stage.js'
 import { createAppShell } from '../src/app.js'
-
-const failures = []
-function check(name, condition, detail = '') {
-  if (condition) console.log(`  ok   ${name}`)
-  else { failures.push(`${name} ${detail}`); console.log(`  FAIL ${name} ${detail}`) }
-}
-
-const React = {
-  Component: class Component { constructor(props) { this.props = props; this.state = {} } },
-  // 真语义：children 合并进 props.children（类组件 render 从 this.props.children 取）。
-  createElement: (type, props, ...children) => {
-    const flat = children.flat()
-    return { type, props: { ...props, ...(flat.length ? { children: flat } : {}) }, children: flat }
-  },
-  useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
-  useEffect: () => {},
-  useCallback: (fn) => fn,
-  useRef: (initial) => ({ current: initial }),
-}
+import { checkedSlides, DESIGNS, slideScene } from '../lib/slide-design.js'
 
 const calls = []
-const fakeDeck = {
-  theme: 'ink',
-  slides: [
-    { kind: 'title', title: '量化综述', subtitle: '引言', tags: ['量化'] },
-    { kind: 'bullets', title: '生死线', bullets: ['隐私', '延迟', '成本'] },
-    { kind: 'code', title: '代码', code: 'W4A8' },
-    { kind: 'closing', title: '谢谢' },
-  ],
-  meta: { total: 4, byKind: { title: 1, bullets: 1, code: 1, closing: 1 }, title: '量化综述' },
-  html: ['<section>1</section>', '<section>2</section>', '<section>3</section>', '<section>4</section>'],
-}
-const api = {
-  get: (path) => {
-    calls.push(['GET', path])
-    if (path === '/posts') return Promise.resolve({ posts: [
-      { id: 'note-1', title: '量化综述', status: 'draft', chars: 100, updated: 'x' },
-      { id: 'note-2', title: '另一篇', status: 'draft', chars: 50, updated: 'y' },
-    ] })
-    if (path.startsWith('/deck?')) return Promise.resolve(fakeDeck)
-    return Promise.resolve({})
-  },
-  post: (path, body) => { calls.push(['POST', path, body]); return Promise.resolve({ ok: true, path: '/tmp/deck.html', total: 4, theme: body.theme }) },
-}
-
-const { DeckModule, DeckView, KIND_LABELS } = createDeckModule(React, { api })
-
-console.log('module shape')
-check('DeckModule 是组件', typeof DeckModule === 'function')
-check('八套主题', DECK_THEMES.length === 8 && DECK_THEMES.some((t) => t.id === 'jade' && t.label === '玉'))
-check('类型标签齐全', ['封面', '章节', '要点', '引言', '代码', '表格', '结束'].every((label) => Object.values(KIND_LABELS).includes(label)))
-
-function collect(node, out = []) {
-  if (!node || typeof node !== 'object') return out
-  if (Array.isArray(node)) { node.forEach((child) => collect(child, out)); return out }
-  if (typeof node.type === 'function') {
-    if (node.type.prototype && typeof node.type.prototype.render === 'function') {
-      const instance = new node.type(node.props)
-      return collect(instance.render(), out)
-    }
-    return collect(node.type(node.props), out)
+const api = { get: url=>calls.push(url), post: url=>calls.push(url) }
+const { DeckModule } = createDeckModule(React, {api})
+const { AppShell } = createAppShell(React, {deck:DeckModule})
+const render = (C,props) => renderToStaticMarkup(React.createElement(C,props))
+const entry = render(AppShell,{module:'deck'})
+for(const label of ['直接生成 PPT','演讲时长','我的演示','空白演示','新建演示'])assert.ok(entry.includes(label),label)
+assert.match(entry,/aria-label="模块导航"/)
+assert.doesNotMatch(entry,/class="lz-write"/)
+assert.equal(navigationTarget('Home',3,6),0)
+assert.equal(navigationTarget('End',0,6),5)
+assert.equal(navigationTarget(' ',5,6),5)
+assert.equal(navigationTarget('ArrowLeft',1,6),0)
+assert.equal(navigationTarget('PageDown',1,6),2)
+assert.equal(navigationTarget('Tab',1,6),null)
+assert.equal(clock(635),'10:35')
+assert.match(entry,/data-step="brief"/)
+for(const label of ['PPT 创作','演示要求','参考文稿','听众','用途','页数','文字量','生成方式','生成大纲','看一份完整示例']) assert.ok(entry.includes(label),label)
+for(const {name} of Object.values(DESIGNS)) assert.ok(entry.includes(name),name)
+assert.equal((entry.match(/class="ld-design"/g)||[]).length,4)
+assert.doesNotMatch(entry, /iframe|<script/) // no auto conversion, no embed
+assert.match(DECK_CSS,/var\(--lz-bg,/)
+assert.match(DECK_CSS,/var\(--lz-accent-text,/)
+assert.match(DECK_CSS,/@container lzdeck \(max-height: 670px\)/)
+assert.match(DECK_CSS,/prefers-reduced-motion/)
+assert.doesNotMatch(DECK_CSS,/#[0-9a-f]{3,6}/i)
+const slides = checkedSlides(SAMPLE)
+const studio = (step,extra = {})=>({studio:{data:{step,slides,design:'landscape',origin:'ai',active:2,prompt:'',material:'',...extra}}})
+const editor = render(DeckModule,studio('outline'))
+assert.match(editor,/aria-label="本页标题"/)
+assert.ok(editor.includes(slides[2].notes))
+for(const label of ['版式','上移','下移','插入一页','删除本页','演讲备注','预览 PPT','左右对比']) assert.ok(editor.includes(label),label)
+const local=render(DeckModule,studio('brief',{mode:'local',purpose:'技术分享',pages:5,density:'regular',prompt:'DO_NOT_PASTE_THIS_BRIEF'}))
+assert.match(local,/摘编材料/)
+assert.match(local,/<option value="local" selected="">本地摘编/)
+assert.doesNotMatch(local,/DO_NOT_PASTE_THIS_BRIEF/)
+const preview=render(DeckModule,studio('preview'))
+assert.equal((preview.match(/class="ld-thumb"/g)||[]).length,slides.length)
+assert.equal((preview.match(/viewBox="0 0 960 540"/g)||[]).length,slides.length+1)
+assert.match(preview,/导出 PPTX/)
+assert.match(preview,/导出 HTML/)
+assert.match(preview,/aria-current="page"/)
+assert.match(preview,/放映/)
+assert.match(preview,/排练/)
+assert.ok(!preview.includes(slides[2].notes))
+const edited = structuredClone(slides)
+edited[2].title = '</text><script>bad()</script>'
+assert.doesNotMatch(render(DeckModule,studio('preview',{slides:edited})),/<script>/)
+const en = createDeckModule(React,{api,translate:key=>deckDictionary.en[key]})
+assert.match(render(en.DeckModule,{}),/Generate outline/)
+assert.deepEqual(calls,[])
+assert.deepEqual(checkedSlides(moveSlide(slides,1,3)).map(s=>s.title),[0,2,3,1,4,5].map(i=>slides[i].title))
+assert.equal(moveSlide(slides,1,0),slides)
+assert.equal(moveSlide(slides,2,slides.length-1),slides)
+assert.equal(withLayout(slides[0],'statement'),slides[0])
+assert.equal(withLayout(slides[1],'compare').items.length,2)
+assert.equal(withLayout(withLayout(slides[1],'compare'),'statement').notes,slides[1].notes)
+const changed = withLayout(slides[3],'statement')
+assert.equal(changed.items.length,0)
+assert.ok(slides[3].items.every(it=>changed.notes.includes(it.detail)))
+assert.equal(parsePages('做五页的汇报'),5)
+assert.equal(parsePages('总计 11 页。'),11)
+for (const s of ['第 3 页放图','第八页对比','生成15页','改成2-5页','4至6页','第 十二 页']) assert.ok(!parsePages(s),s)
+for(const key of Object.keys(DESIGNS)) {
+  const art=slides.map((s,i)=>slideScene(s,key,i,slides.length,slides[0].title))
+  assert.notEqual(art[0].elements.length,art[1].elements.length)
+  assert.ok(art[0].elements.some(el=>el.type==='text'&&el.lines[0]===slides[0].title),'short Chinese headline on one line')
+  for (const scene of art) for (const el of scene.elements.filter(el=>el.type==='text')) {
+    assert.ok(el.x>=0&&el.y>=0&&el.x+el.w<=960 && el.y+el.h<=540,JSON.stringify(el))
+    assert.ok(el.size>=13)
   }
-  if (node.type) out.push(node)
-  collect(node.children, out)
-  if (node.props?.children) collect(node.props.children, out)
-  return out
 }
-function textOf(node, out = []) {
-  if (node === null || node === undefined || node === false) return out
-  if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
-  if (Array.isArray(node)) { node.forEach((child) => textOf(child, out)); return out }
-  if (typeof node !== 'object') return out
-  if (typeof node.type === 'function') return textOf(node.type(node.props), out)
-  if (node.children) node.children.forEach((child) => textOf(child, out))
-  if (node.props?.children) textOf(node.props.children, out)
-  if (node.props?.title) out.push(String(node.props.title))
-  if (node.props?.['aria-label']) out.push(String(node.props['aria-label']))
-  return out
-}
-
-console.log('component tree')
-const tree = DeckView({ deck: fakeDeck, active: 0, theme: 'ink', onActive: () => {}, onTheme: () => {}, onSave: () => {} })
-check('模块可渲染', Boolean(tree))
-const nodes = collect(tree)
-const classes = new Set(nodes.map((n) => n.props?.className).filter(Boolean))
-check('三栏布局', tree.props?.className === 'lz-deck')
-check('胶片流存在', classes.has('lz-deck-strip'))
-check('画布存在', classes.has('lz-deck-stage'))
-check('检查器存在', classes.has('lz-deck-insp'))
-const text = textOf(tree).join(' ')
-check('幻灯列表渲染', text.includes('幻灯'))
-check('主题八项', ['墨', '雾', '纸', '玉', '靛蓝', '朱红', '紫罗兰', '琥珀'].every((label) => text.includes(label)))
-check('类型构成显示', text.includes('封面') && text.includes('要点'))
-
-const css = tree.children.find((child) => child?.type === 'style')?.children?.[0] ?? ''
-check('样式随树注入', css.includes('lz-deck'))
-check('样式只用语义 token', css.includes('var(--lz-bg)') && css.includes('var(--lz-accent)'))
-check('样式无硬编码颜色', !/background:\s*#[0-9a-fA-F]/.test(css) && !/color:\s*#[0-9a-fA-F]/.test(css))
-check('无障碍媒体查询兜底', css.includes('prefers-reduced-transparency'))
-check('响应式断点', css.includes('max-width: 1100px') && css.includes('max-width: 760px'))
-
-console.log('a11y')
-check('幻灯 listbox 语义', nodes.some((n) => n.props?.role === 'listbox'))
-check('幻灯选项 aria-selected', nodes.some((n) => n.props?.role === 'option' && 'aria-selected' in (n.props ?? {})))
-check('主题组 aria-label', nodes.some((n) => n.props?.role === 'group' && n.props?.['aria-label'] === '讲稿主题'))
-check('iframe 有 title', nodes.some((n) => n.type === 'iframe' && n.props?.title?.startsWith('幻灯')))
-check('iframe 沙箱', nodes.every((n) => n.type !== 'iframe' || n.props?.sandbox))
-check('状态栏 status 角色', nodes.some((n) => n.props?.role === 'status'))
-
-console.log('iframe srcdoc')
-const iframe = nodes.find((n) => n.type === 'iframe')
-check('srcDoc 含幻灯 HTML', (iframe?.props?.srcDoc ?? '').includes('<section>1</section>'))
-check('srcDoc 有 charset', (iframe?.props?.srcDoc ?? '').includes('charset'))
-
-console.log('app shell integration')
-const shellModules = { deck: (props) => DeckView({ deck: fakeDeck, active: 0, theme: 'ink', onActive: () => {}, onTheme: () => {}, onSave: () => {}, ...props }) }
-const shell = createAppShell(React, shellModules, { initialModule: 'deck' })
-const shellNodes = collect(shell.AppShell({}))
-check('骨架挂载讲稿模块', shellNodes.some((n) => n.props?.className === 'lz-deck'))
-
-console.log('module states')
-const loadingTree = DeckModule({})
-const loadingText = textOf(loadingTree).join(' ')
-check('无数据时显示生成中', loadingText.includes('正在生成讲稿') || loadingText.includes('先写一篇文章'))
-
-console.log('api contract')
-// 桩 React 的 useEffect 不执行副作用；模块的数据流由 effects 驱动，
-// 这里直接验证 DeckModule 声明的 effect 存在且组件能渲染加载态（上面的断言）。
-// API 契约本身由 test/api.mjs 的真实路由测试覆盖（GET /deck、POST /deck/save）。
-check('DeckModule 可独立实例化', typeof DeckModule === 'function' && Boolean(loadingTree))
-
-console.log(failures.length ? `\n${failures.length} FAILED` : '\nall deck-module checks passed')
-process.exit(failures.length ? 1 : 0)
+console.log('deck module passed: real React brief, editor, layout preservation, adaptive SVG, labels and preview')
