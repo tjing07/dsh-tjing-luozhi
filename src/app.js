@@ -15,6 +15,22 @@ export { readStoredSkin, writeStoredSkin } from './appearance.js'
 
 const MODULE_IDS = ['home', 'write', 'deck', 'gallery', 'research', 'agents']
 export { MODULE_IDS }
+const MODULE_KEY = 'luozhi.module'
+
+/** 上次停留的模块：离开插件再回来时回到原处，而不是每次都回主页。 */
+export function readStoredModule(storage) {
+  try {
+    const id = storage?.getItem(MODULE_KEY)
+    if (MODULE_IDS.includes(id)) return id
+  } catch { /* Private browsing. */ }
+  return ''
+}
+
+export function writeStoredModule(storage, id) {
+  if (!storage || !MODULE_IDS.includes(id)) return false
+  try { storage.setItem(MODULE_KEY, id); return true } catch { return false }
+}
+
 const MODULE_META = {
   home: { id: 'home', label: '主页', en: 'Home' },
   write: { id: 'write', label: '写作', en: 'Write' },
@@ -48,7 +64,7 @@ export const APP_CSS = uiStyles(`
   font-size:var(--lz-ui-size,14px);line-height:1.55}
 .lz-app,.lz-app *{box-sizing:border-box}
 .lz-app :where(button,select,input,textarea){font-family:inherit}
-.lz-app[data-ui-font]:not([data-ui-font="theme"]) :is(.lz-home-hero h1,.lz-research-hero h2,.ld-heading){font-family:var(--lz-ui-font)}
+.lz-app[data-ui-font]:not([data-ui-font="theme"]) :is(.lz-home-hero h1,.lz-research-head h2,.ld-heading){font-family:var(--lz-ui-font)}
 .lz-rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;
   background:var(--lz-glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
   border-right:1px solid var(--lz-separator-soft);z-index:30;
@@ -79,7 +95,6 @@ body.lz-focus-mode .lz-app{position:fixed;inset:0;z-index:2147483000;height:100v
 .lz-home-inner{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 .lz-home-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .lz-home-hero h1{font-size:26px;font-weight:700;margin:0;letter-spacing:-.01em;font-family:var(--lz-content-font)}
-.lz-home-hero p{margin:4px 0 0;font-size:13px;color:var(--lz-label-2)}
 .lz-home-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .lz-home-stat{border:1px solid var(--lz-separator-soft);border-radius:12px;padding:14px 16px;background:var(--lz-bg)}
 .lz-home-stat .num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--lz-accent-text)}
@@ -186,7 +201,6 @@ export function createAppShell(React, modules = {}, options = {}) {
         h('div', { className: 'lz-home-hero' },
           h('div', null,
             h('h1', null, '落纸 · 个人工作台'),
-            h('p', null, '写作 · PPT 创作 · 配图 · 调研 · Agent'),
           ),
         ),
         h('div', { className: 'lz-home-grid' },
@@ -227,8 +241,12 @@ export function createAppShell(React, modules = {}, options = {}) {
   }
 
   /** 应用骨架组件：路由 + 布局 + 皮肤 + 全屏。 */
-  function AppShell({ module: initialModule = options.initialModule ?? 'home' }) {
-    const [module, setModule] = useState(MODULE_IDS.includes(initialModule) ? initialModule : 'home')
+  function AppShell({ module: requestedModule }) {
+    const [module, setModule] = useState(() => {
+      // 显式传入的模块（测试/宿主）优先；否则回到上次停留的模块，没有才回主页。
+      const wanted = requestedModule ?? options.initialModule ?? readStoredModule(options.storage)
+      return MODULE_IDS.includes(wanted) ? wanted : 'home'
+    })
     const [prefs,setPrefs] = useState(()=>readAppearance(options.storage))
     const [readingWidth,setReadingWidth]=useState(()=>readEditorWidth(options.storage))
     const [persisted,setPersisted] = useState(true)
@@ -243,6 +261,9 @@ export function createAppShell(React, modules = {}, options = {}) {
     // independent local project store never writes back to the source article.
     const studio = useRef({})
     const rootRef = useRef(null)
+
+    // 记住停留的模块：面板卸载（离开插件）后再回来，回到原来的模块。
+    useEffect(() => { writeStoredModule(options.storage, module) }, [module])
 
     // 主页数据：文稿清单 + Agent 任务。
     useEffect(() => {

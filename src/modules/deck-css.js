@@ -56,8 +56,7 @@ export const DECK_CSS = uiStyles(`
 .lz-deck .ld-designs .ld-small{display:block;margin-top:2px}
 .lz-deck .ld-visual{width:100%;aspect-ratio:16/9;display:block;height:auto;max-height:100%;border:0;overflow:hidden;direction:ltr;letter-spacing:0;line-height:normal}
 .lz-deck .ld-visual text{letter-spacing:0;text-transform:none}
-.lz-deck .ld-submit{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:14px 0;position:sticky;bottom:0;background:var(--surface);z-index:1}
-.lz-deck .ld-submit>.ld-small{flex:1;min-width:min(245px,100%)}
+.lz-deck .ld-submit{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:14px 0;position:sticky;bottom:0;background:var(--surface);z-index:1}
 .lz-deck .ld-msg{padding:10px 14px;background:var(--tint);font-size:13px;overflow-wrap:anywhere;border-radius:var(--small)}
 .lz-deck .ld-error{color:var(--dsw-alias-state-error-primary,var(--lz-error-text));border-inline-start:3px solid currentColor}
 .lz-deck .ld-msg a{color:var(--action);font-weight:650;text-decoration:underline;cursor:pointer}
@@ -140,7 +139,6 @@ export const DECK_CSS = uiStyles(`
 }
 .lz-deck .ld-mark{flex-shrink:0}
 .lz-deck .ld-command{margin-left:auto;justify-content:flex-end}
-.lz-deck .ld-save-state{font-size:12px;color:var(--muted)}
 .lz-deck button.ld-title{display:block;max-width:36%;flex:1 1 auto;text-overflow:ellipsis;overflow:hidden;text-align:left;font-weight:600}
 .lz-deck input.ld-name{max-width:36%;height:34px}
 .lz-deck .ld-edit-heading span{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -190,7 +188,7 @@ export const DECK_CSS = uiStyles(`
 @container lzdeck (max-height: 590px){
   .lz-deck .ld-bar{padding-block:4px;padding-inline:18px}
   .lz-deck .ld-head{padding:5px 16px}.lz-deck .ld-head button{min-height:34px;padding-block:6px}
-  .lz-deck .ld-submit{gap:8px}.lz-deck .ld-submit .ld-small{min-width:min(175px,100%)}
+  .lz-deck .ld-submit{gap:8px}
 }
 @media (prefers-reduced-motion: reduce){.lz-deck button{transition:none}}
 `)

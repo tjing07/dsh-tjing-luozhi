@@ -66,7 +66,7 @@ window.__ModuleLoader__.load({
     const write = createWriteModule(React, { api, storage: storageOrNull(), translate })
     const deck = createDeckModule(React, { api, translate })
     const gallery = createGalleryModule(React, { api })
-    const research = createResearchModule(React, { api })
+    const research = createResearchModule(React, { api, storage: storageOrNull() })
     const agents = createAgentsModule(React, { api })
 
     const { AppShell } = createAppShell(React, {

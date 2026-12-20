@@ -3,7 +3,7 @@
  * 运行：node test/research-module.mjs
  */
 
-import { createResearchModule } from '../src/modules/research.js'
+import { createResearchModule, readResearchState } from '../src/modules/research.js'
 import { createAppShell } from '../src/app.js'
 
 const failures = []
@@ -122,6 +122,67 @@ const ideasTree = ResearchView({
 text = textOf(ideasTree).join(' ')
 check('灵感清单显示', text.includes('灵感一'))
 check('升级按钮显示', text.includes('升级为文稿'))
+
+console.log('component tree — video tab')
+const videoTree = ResearchView({
+  tab: 'video', videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+  video: { platform: 'youtube', title: '视频测试', author: '频道', duration: 65, transcriptKind: 'subtitle', transcriptChars: 10, summary: '## 一句话\n要点' },
+  onTab: noop, onVideoUrl: noop, onVideo: noop,
+})
+const videoNodes = collect(videoTree)
+text = textOf(videoTree).join(' ')
+check('视频 tab 渲染', text.includes('视频总结'))
+check('视频链接输入', videoNodes.some((n) => n.props?.['aria-label'] === '视频链接'))
+const videoUrlGo = videoNodes.find((n) => n.props?.['aria-label'] === '总结')
+check('视频链接框的总结按钮是圆形箭头', Boolean(videoUrlGo) && (videoUrlGo.children || []).some((c) => c && c.type === 'svg'))
+check('视频总结结果显示', text.includes('视频测试'))
+check('视频结果不再有存为文稿按钮', !text.includes('存为文稿'))
+check('视频来源标注', text.includes('YouTube') && text.includes('1:05'))
+
+const videoQAView = ResearchView({
+  tab: 'video', videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+  video: { platform: 'youtube', title: '视频测试', author: '频道', duration: 65, transcriptKind: 'subtitle', transcriptChars: 10, summary: '## 一句话\n要点' },
+  videoQuestion: '这个视频讲了什么？',
+  videoQA: [{ q: '为什么要用 MCP？', a: '## 回答\n因为 MCP 统一了工具接入。' }],
+  onTab: noop, onVideoUrl: noop, onVideo: noop, onVideoQuestion: noop, onAsk: noop,
+})
+const qaNodes = collect(videoQAView)
+text = textOf(videoQAView).join(' ')
+check('追问列表显示', text.includes('为什么要用 MCP？') && text.includes('因为 MCP 统一了工具接入'))
+check('追问输入存在', qaNodes.some((n) => n.props?.['aria-label'] === '追问'))
+const askGo = qaNodes.find((n) => n.props?.className === 'lz-research-askbar-go')
+check('追问按钮是箭头（不写追问）', Boolean(askGo) && askGo.props['aria-label'] === '发送追问' && (askGo.children || []).some((c) => c && c.type === 'svg'))
+check('追问条是悬浮椭圆条', qaNodes.some((n) => n.props?.className === 'lz-research-askbar'))
+check('不再显示 1 个来源', !text.includes('1 个来源'))
+check('追问条图标是可点的视频选项菜单', qaNodes.some((n) => n.props?.['aria-label'] === '视频选项'))
+
+const videoPendingView = ResearchView({
+  tab: 'video', videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+  video: { platform: 'youtube', title: '视频测试', author: '频道', duration: 65, transcriptKind: 'subtitle', transcriptChars: 10, summary: '## 一句话\n要点' },
+  videoQA: [{ q: '在等的问题', pending: true }, { q: '出错的问题', error: '追问失败：超时' }],
+  onTab: noop, onVideoUrl: noop, onVideo: noop, onVideoQuestion: noop, onAsk: noop,
+})
+const pendingNodes = collect(videoPendingView)
+text = textOf(videoPendingView).join(' ')
+check('追问 pending 立即显示问题和正在思考', text.includes('在等的问题') && text.includes('正在思考'))
+check('追问错误内联显示', text.includes('出错的问题') && text.includes('追问失败：超时'))
+check('追问是对话气泡样式', pendingNodes.some((n) => n.props?.className === 'lz-research-qa-q') && pendingNodes.some((n) => n.props?.className === 'lz-research-qa-pending'))
+
+console.log('state memory across remount')
+const memory = new Map()
+const memoryStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }
+memory.set('luozhi.research', JSON.stringify({
+  tab: 'video', videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+  video: { platform: 'youtube', title: '记住的视频', author: '频道', duration: 65, transcriptKind: 'subtitle', transcriptChars: 10, summary: '## 总结\n要点' },
+}))
+const { ResearchModule: Remembering } = createResearchModule(React, { api, storage: memoryStorage })
+const remembered = Remembering({})
+const rememberedNodes = collect(remembered)
+check('回到上次的 tab（视频总结）', rememberedNodes.some((n) => n.props?.['aria-label'] === '视频链接'))
+check('输入链接还在', rememberedNodes.some((n) => n.props?.['aria-label'] === '视频链接' && n.props?.value === 'https://youtu.be/dQw4w9WgXcQ'))
+check('上次的视频结果还在', textOf(remembered).join(' ').includes('记住的视频'))
+memory.set('luozhi.research', '{oops')
+check('坏状态不炸', readResearchState(memoryStorage) === null)
 
 console.log('a11y')
 check('tablist 语义', collect(topicTree).some((n) => n.props?.role === 'tablist'))

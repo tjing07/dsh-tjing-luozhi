@@ -39,8 +39,6 @@ export const WRITE_CSS = uiStyles(`
 .lz-write-item[data-active="true"] .t{color:var(--lz-accent-text)}
 .lz-write-item .m{display:flex;gap:8px;align-items:center;margin-top:3px;font-size:11px;color:var(--lz-label-2)}
 .lz-write-item .chip{font-size:10px;padding:1px 8px;border-radius:99px;background:var(--lz-fill-2);color:var(--lz-label-2)}
-.lz-write-foot{padding:12px 16px;border-top:1px solid var(--lz-separator-soft);font-size:11px;color:var(--lz-label-2);line-height:1.8}
-.lz-write-foot b{color:var(--lz-label);font-weight:600;font-variant-numeric:tabular-nums}
 .lz-write-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;background:var(--lz-bg-cell);container:lzwrite/inline-size}
 .lz-write-bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 18px;position:absolute;top:0;left:0;right:0;z-index:5;
   background:var(--lz-glass);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
@@ -63,11 +61,9 @@ export const WRITE_CSS = uiStyles(`
 .lz-btn:active{transform:scale(.98)}
 .lz-write-scroll{flex:1;min-height:0;overflow:auto;padding-top:52px}
 .lz-write-page{width:min(calc(var(--lz-editor-width,700px) + 88px),calc(100% - 24px));margin-inline:auto;padding:48px 44px 110px}
-.lz-write-title{display:block;width:100%;margin:0 0 8px;border:0;outline:none;background:transparent;color:var(--lz-label);
+.lz-write-title{display:block;width:100%;margin:0 0 30px;border:0;outline:none;background:transparent;color:var(--lz-label);
   font-family:var(--lz-content-font);font-size:var(--lz-title-size,30px);font-weight:600;line-height:1.5;letter-spacing:-.01em}
 .lz-write-title::placeholder{color:var(--lz-label-3);opacity:.6}
-.lz-write-meta{font-size:11.5px;color:var(--lz-label-2);font-variant-numeric:tabular-nums;margin-bottom:36px;
-  padding-bottom:14px;border-bottom:1px solid var(--lz-separator-soft)}
 .lz-write-body{min-height:56vh;color:var(--lz-label);font-family:var(--lz-content-font);font-size:var(--lz-content-size);line-height:var(--lz-line-height)}
 .lz-write-body :is(.cm-editor,.cm-scroller,.cm-content){outline:none}
 .lz-write-status{flex:0 0 30px;display:flex;align-items:center;gap:14px;padding:0 18px;position:absolute;bottom:0;left:0;right:0;z-index:5;
@@ -225,13 +221,11 @@ export function createWriteModule(React, deps) {
               }
             },
           }),
-          h('div', { className: 'lz-write-meta' }, post.id.startsWith('draft-') ? '新草稿' : `已入库 · ${post.id}`),
           h('div', { ref: bodyRef, className: 'lz-write-body', 'aria-label': '正文' }),
         ),
       ),
       h('div', { className: 'lz-write-status', 'data-warning': String(warning), role: 'status', title: '输入后自动保存；Ctrl+S 立即保存' },
         h('span', null, notice || (saving ? '正在保存…' : '')),
-        h('span', { className: 'r' }, '落纸 · 本地'),
       ),
     )
   }
@@ -508,10 +502,6 @@ export function createWriteModule(React, deps) {
               `${post.chars ?? [...(post.body || '')].length} 字`,
             ),
           )),
-        ),
-        h('div', { className: 'lz-write-foot' },
-          h('div', null, '本地内容库 · 自动保存'),
-          h('div', null, '文稿 ', h('b', null, String(rows.size))),
         ),
       ),
       error ? h('div', { role: 'alert', style: { flex: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--lz-label-2)', padding: '24px' } },

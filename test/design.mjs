@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict'
 import { SKIN_IDS, SKINS, SKIN_TOKENS, DEFAULT_SKIN, resolveSkin, applySkinTokens, TOKEN_NAMES } from '../src/design-tokens.js'
-import { createAppShell, readStoredSkin, writeStoredSkin, MODULE_IDS, APP_CSS } from '../src/app.js'
+import { createAppShell, readStoredSkin, writeStoredSkin, readStoredModule, writeStoredModule, MODULE_IDS, APP_CSS } from '../src/app.js'
 import { createSettings } from '../src/preferences.js'
 import { readAppearance } from '../src/appearance.js'
 
@@ -97,6 +97,17 @@ check('样式引用语义 token', APP_CSS.includes('var(--lz-bg)') && APP_CSS.in
 check('样式无硬编码颜色', !/#[0-9a-fA-F]{3,8}\b/.test(APP_CSS.replace(/viewBox|svg/g, '')))
 check('无障碍：reduced-motion 与 reduced-transparency', APP_CSS.includes('prefers-reduced-motion') && APP_CSS.includes('prefers-reduced-transparency'))
 check('focus-visible 焦点环', APP_CSS.includes(':focus-visible'))
+
+console.log('module memory')
+const shellAt = (opts={}) => createAppShell(React, modules, { storage, ...opts }).AppShell({})
+check('无记忆时回主页', shellAt().props['data-module'] === 'home')
+writeStoredModule(storage, 'research')
+check('记住上次停留的模块', readStoredModule(storage) === 'research' && shellAt().props['data-module'] === 'research')
+check('显式 initialModule 仍优先', createAppShell(React, modules, { storage, initialModule: 'write' }).AppShell({}).props['data-module'] === 'write')
+writeStoredModule(storage, 'invalid')
+check('非法模块值不写入', readStoredModule(storage) === 'research')
+store.set('luozhi.module', 'nope')
+check('存储里是坏值就回主页', shellAt().props['data-module'] === 'home')
 
 console.log('unknown module fallback')
 const noModules = {}

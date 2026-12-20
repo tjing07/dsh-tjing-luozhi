@@ -28,18 +28,20 @@ export function createLibrary(React,{tr,btn,icon,Art}) {
       })))
   }
 
-  function Bar({data,session,library,goLibrary,newDeck,busy,update}) {
+  function Bar({data,library,goLibrary,newDeck,busy,update}) {
     const [naming,setNaming]=useState(false)
     const text=draftTitle(data)
+    // brief 首页本来就能重新填一份（还有「空白演示」），不再放「新建演示」；
+    // 「我的演示」列表页和大纲/预览步骤里仍需要它来另起一份。
+    const showNew=library || data.step!=='brief'
     return h('div',{className:'ld-bar'},
       h('div',{className:'ld-mark'},icon('deck',21),tr('title')),
       !library && text && (naming ? h('input',{className:'ld-name',value:data.name,placeholder:text,autoFocus:true,'aria-label':tr('projectName'),maxLength:100,
         onChange:e=>update({name:e.target.value}),onKeyDown:e=>{if((e.key==='Enter'||e.key==='Escape')&&!e.nativeEvent?.isComposing)e.currentTarget.blur()},onBlur:()=>setNaming(false)}) :
         btn(text,()=>setNaming(true),'ld-title',busy,{'aria-label':tr('rename'),title:`${tr('rename')} · ${text}`})),
-      h('div',{className:'ld-line ld-command'},!library?h('span',{className:'ld-small ld-save-state',role:'status'},
-        session.state==='idle'?tr(data.origin==='sample'?'sampleOnly':'sync'):tr(session.state)):null,
+      h('div',{className:'ld-line ld-command'},
         btn(library?tr('back'):tr('library'),goLibrary,'ld-link',busy),
-        btn('+ '+tr('newDeck'),newDeck,'ld-subtle',busy)))
+        showNew?btn('+ '+tr('newDeck'),newDeck,'ld-subtle',busy):null))
   }
   return {Projects,Bar}
 }
