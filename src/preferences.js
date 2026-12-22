@@ -6,7 +6,7 @@ import { FONT_GROUPS, FONT_LABELS, filterFontGroups } from './font-catalog.js'
 const labels = {
   title:['设置','Settings'], close:['关闭设置','Close settings'], sections:['设置分类','Preferences'],
   display:['外观','Appearance'], ...modelLabels,
-  theme:['皮肤','Theme'],font:['界面字体','Interface font'],size:['界面字号','Base font size'],
+  theme:['皮肤','Theme'],font:['界面与正文字体','Interface & body font'],size:['界面字号','Base font size'],
   follow:['跟随皮肤','Theme default'],system:['系统默认','System default'],
   yahei:['微软雅黑','Microsoft YaHei'],SimSun:['宋体','SimSun'],KaiTi:['楷体','KaiTi'],
   ...FONT_LABELS,
@@ -19,7 +19,7 @@ const labels = {
   fontEnglishPreview:['Handwriting & Code  0123','Handwriting & Code  0123'],
   fontDelimiters:['中文 · 字号 · 排版','中文 · 字号 · 排版'],
   sample:['写作与演示  Aa  123','Write and present  Aa  123'],
-  fontNote:['仅调整落纸界面；未安装的字体会回退到系统字体。','Only the interface changes. Missing fonts fall back to system fonts.'],
+  fontNote:['同时用于落纸界面与文章正文字体；未安装的字体会回退。','Used for both the interface and article body. Missing fonts fall back.'],
   reset:['恢复默认外观','Reset appearance'],instant:['即时生效，自动记忆','Applied and saved automatically'],
   readingWidth:['正文阅读宽度','Reading width'],resetWidth:['默认宽度','Default'],
   volatile:['浏览器未能记住外观，本次仍生效。','Applied for now. Browser storage is unavailable.'],

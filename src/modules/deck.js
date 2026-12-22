@@ -1,10 +1,11 @@
 import { DESIGNS, LAYOUTS, LIMITS, checkedSlides, slideScene, vectorElements } from '../../lib/slide-design.js'
 import { DECK_CSS } from './deck-css.js'
 import { deckDictionary, SAMPLE } from './deck-copy.js'
-import { createDeckSession, pendingDecks, forgetPending } from './deck-session.js'
+import { createDeckSession, pendingDecks, forgetPending, resumeDraft } from './deck-session.js'
 import { createStage, navigationTarget } from './deck-stage.js'
 import { createLibrary } from './deck-library.js'
 import { createRevision } from './deck-revision.js'
+import { reportFromSlides } from '../../lib/report.js'
 export { deckDictionary }
 
 const presetTitles = { orbit:'未来的计算', landscape:'山海之间', imprint:'城市的另一面', prism:'增长新路径' }
@@ -64,7 +65,7 @@ export function createDeckModule(React, { api, translate }) {
       shapes.map(([tag,attrs,content],k)=>h(tag,{key:k,...attrs},content)))
   }
 
-  function Brief({ data:d, update, posts, flags, load, run, sample, blank, busy, recent, wantPosts, requestPosts }) {
+  function Brief({ data:d, update, posts, flags, load, run, runHtml, sample, blank, busy, recent, wantPosts, requestPosts }) {
     const missing = d.id && flags.loaded && !posts.some(p=>p.id===d.id)
     const short = posts.find(p=>p.id===d.id)?.chars < 100
     const canAI = flags.ai === true, local = d.mode==='local'
@@ -103,7 +104,7 @@ export function createDeckModule(React, { api, translate }) {
           ()=>update({design:id,result:null}),'ld-design',busy,{key:id,'aria-label':tr(id),'aria-pressed':id===d.design})))),
       h('div',{className:'ld-submit'},
         h('div',{className:'ld-line'},d.slides.length ? btn(tr('draft'),()=>update({step:'outline'}),'ld-link',busy) : null,
-          btn(tr('generate'),()=>run('outline'),'ld-subtle',disabled),
+          btn(tr('htmlMake'),()=>runHtml?.(),'ld-subtle',disabled,{key:'html'}),
           btn([busy ? tr('working') : tr(local?'localAction':'make'),icon('next')],start,'ld-primary',disabled))),
       recent,
     ))
@@ -171,9 +172,11 @@ export function createDeckModule(React, { api, translate }) {
       ()=>selectPage(j),'ld-thumb',false,{key:j,'aria-label':`${j+1}. ${s.title}`,'aria-current':i===j?'page':undefined}))))
   }
 
-  function DeckModule({studio,modelRevision} = {}) {
+  function DeckModule({studio,modelRevision,onSeedReport,onOpenLibrary,recentNode,libraryLabel,hideLibrary,libraryBusy,libraryError} = {}) {
     const memory = useRef(studio || {}).current
     const [session,setSession] = useState(()=>{
+      if (memory.pendingProject) { const pending=memory.pendingProject; memory.pendingProject=null; return createDeckSession(api,tabStorage(),pending) }
+      if (memory.seed) { memory.seeded=true; return createDeckSession(api,tabStorage(),{draft:memory.seed}) }
       if (memory.source) return createDeckSession(api,tabStorage(),{draft:{id:memory.source}})
       return memory.session || createDeckSession(api,tabStorage(),{draft:memory.data})
     })
@@ -204,7 +207,8 @@ export function createDeckModule(React, { api, translate }) {
       session.edit(fields,options)
     }
     useEffect(()=>{
-      memory.session=session;memory.source=''
+      memory.session=session;memory.source='';memory.seed=null
+      if(memory.seeded){memory.seeded=false;session.edit({},{immediate:true})}
       const unsubscribe=session.listen(notify)
       const flush=()=>{void session.flush()}
       window.addEventListener('pagehide',flush)
@@ -212,6 +216,10 @@ export function createDeckModule(React, { api, translate }) {
     },[session])
     useEffect(()=>{alive.current=true; return ()=>{alive.current=false}},[])
     useEffect(()=>{
+      if (onOpenLibrary) {
+        setRecovery(pendingDecks(tabStorage()).filter(p=>p.projectId!==session.projectId))
+        return
+      }
       let stop=false
       setFlags(f=>({...f,listLoading:true,listFailed:false}))
       api.get('/deck/projects').then(({projects})=>{
@@ -308,6 +316,33 @@ export function createDeckModule(React, { api, translate }) {
         } else session.edit(next,{immediate:true})
       })
     }
+    // 同一条写要求也可以直接生成长文档讲解稿（HTML），随后进入内容块编辑器。
+    function generateHtml() {
+      const {id,prompt,material,purpose,density,mode,audience}=briefData
+      return request('reporting',async()=>{
+        await commit()
+        const localMode=mode==='local'
+        const response=await api.post('/report/outline',{
+          id,purpose,density,mode,audience,sections:6,
+          prompt:localMode?(id?'':material):prompt,
+          material:localMode&&!id?material:'',
+        })
+        const seed={
+          name:'',prompt,material,audience,purpose,density,mode,id:id||'',
+          sections:6,palette:'teal',report:response.report,step:'edit',origin:response.mode,
+          warning:response.warning||'',active:0,result:null,
+        }
+        // Save before switching views: if the user leaves the module or refreshes
+        // while the request is finishing, the report must still exist in 我的作品.
+        const saved=await api.post('/report/project',{draft:seed})
+        if(!saved?.project?.projectId) throw new Error('讲解稿保存失败，请重试。')
+        // "生成 HTML" should hand back an actual HTML artifact, not only a draft.
+        // Export right away and open the preview/export view with its download link.
+        const exported=await api.post('/report/export',{report:response.report,palette:seed.palette})
+        const opened={...saved.project,draft:{...saved.project.draft,step:'preview',result:exported}}
+        onSeedReport?.(seed,opened)
+      })
+    }
     const sample=()=>create({slides:SAMPLE,design,origin:'sample',step:'preview'})
     const blank=()=>create({design,origin:'blank',step:'outline',slides:['cover','statement','closing'].map(kind=>({kind,title:'',subtitle:'',items:[],notes:''}))})
     const showLibrary=()=>request('working',async()=>{await commit();refresh();setLibrary(!library)})
@@ -319,10 +354,11 @@ export function createDeckModule(React, { api, translate }) {
         refresh();return
       }
       const {project}=await api.get(`/deck/project?projectId=${encodeURIComponent(entry.projectId)}`)
+      const resumed={...project,draft:resumeDraft(project.draft)}
       if(op==='copy') {
-        const {project:copy}=await api.post('/deck/project',{draft:{...project.draft,name:`${project.title.slice(0,80)} · ${tr('copy')}`}})
+        const {project:copy}=await api.post('/deck/project',{draft:{...resumed.draft,name:`${project.title.slice(0,80)} · ${tr('copy')}`}})
         switchTo(createDeckSession(api,tabStorage(),copy))
-      } else switchTo(createDeckSession(api,tabStorage(),project))
+      } else switchTo(createDeckSession(api,tabStorage(),resumed))
     })
     const recover=payload=>request('working',async()=>{
       await commit()
@@ -373,9 +409,9 @@ export function createDeckModule(React, { api, translate }) {
     // reinterpret it as local evidence or transmit pasted text after reconnect.
     const briefData=noAI && !data.prompt.trim() && data.mode!=='local'?{...data,mode:'local'}:data
     return shell(
-      h(Bar,{data,session,library,goLibrary:showLibrary,newDeck:()=>create(),busy:!!busy,update}),
+      h(Bar,{data,session,library,goLibrary:onOpenLibrary||showLibrary,newDeck:()=>create(),libraryLabel,hideLibrary,busy:!!busy||libraryBusy,update}),
       busy?h('div',{className:'ld-msg',role:'status'},tr(busy),h('progress',{'aria-label':tr(busy)})):null,
-      error?h('div',{className:'ld-msg ld-error',role:'alert'},error):null,
+      (error || libraryError)?h('div',{className:'ld-msg ld-error',role:'alert'},error || libraryError):null,
       session.error?h('div',{className:'ld-msg ld-line ld-error',role:'alert'},session.error.message,
         session.state==='conflict'?btn(tr('duplicate'),()=>session.fork()):btn(tr('retry'),()=>session.flush())):null,
       (step==='brief'||library) && recovery.some(r=>!deferred.includes(r.projectId)) ? h('div',{className:'ld-msg',role:'status'},tr('recovering'),
@@ -386,7 +422,7 @@ export function createDeckModule(React, { api, translate }) {
       overlay,
       library ? h('div',{className:'ld-scroll'},h(Projects,listProps)) :
       step==='brief' ? h(Brief,{data:briefData,update,posts,flags,wantPosts:wantPosts||!!data.id,requestPosts:()=>setWantPosts(true),load:()=>setReload(v=>v+1),
-        run:target=>slides.length?setConfirm(target):generate(target),sample,blank,busy:!!busy||!!confirm,recent:h(Projects,{...listProps,compact:true})}) :
+        run:target=>slides.length?setConfirm(target):generate(target),runHtml:generateHtml,sample,blank,busy:!!busy||!!confirm||libraryBusy,recent:recentNode ? recentNode(!!busy||!!confirm,session.revision) : h(Projects,{...listProps,compact:true})}) :
         h('div',{className:'ld-work'},
           h('div',{className:'ld-head'},
             h('div',{className:'ld-line'},h('nav',{className:'ld-steps','aria-label':tr('steps')},['brief','outline','preview'].map(k=>
@@ -394,7 +430,7 @@ export function createDeckModule(React, { api, translate }) {
               h('strong',{className:'ld-small'},tr(data.origin)),styleSelect(design,setDesign,!!busy)),
             h('div',{className:'ld-line'},step==='outline' && revise ? btn(tr('revise'),revise,'ld-link',!!confirm):null,
               step==='outline' ? btn([tr('ready'),icon('next')],()=>enter('preview'),'ld-primary',!!confirm) :
-              [btn(tr('offline'),()=>save('html'),'ld-subtle',!!busy,{key:'html'}),btn([icon('download'),tr('save')],()=>save('pptx'),'ld-primary',!!busy,{key:'pptx'})])),
+              [btn(tr('toReport'),()=>onSeedReport?.({name:slides[0]?.title||'',report:reportFromSlides(slides),id:data.id||'',palette:'teal',origin:'deck',step:'edit'}),'ld-subtle',!!busy,{key:'report'}),btn(tr('offline'),()=>save('html'),'ld-subtle',!!busy,{key:'html'}),btn([icon('download'),tr('save')],()=>save('pptx'),'ld-primary',!!busy,{key:'pptx'})])),
           undo && active===undo.index? h('div',{className:'ld-line'},btn(tr('undoRevision'),()=>update({slides:undo.slides,result:null}),'ld-link',!!busy)):null,
           data.warning?h('div',{className:'ld-msg',role:'status'},data.warning):null,
           result && step==='preview'?h('div',{className:'ld-msg',role:'status'},

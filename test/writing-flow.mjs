@@ -25,7 +25,7 @@ assert.ok(write.includes('readLastActive('), 'last-active note is restored on re
 
 console.log('client boundaries (src/client.js)')
 assert.ok(client.includes('createWriteModule'), 'client wires the write module')
-assert.ok(client.includes('createDeckModule') && client.includes('createGalleryModule'), 'client wires deck and gallery modules')
+assert.ok(client.includes('createStudioModule') && client.includes('createGalleryModule'), 'client wires the combined studio (slides + briefing) and gallery modules')
 assert.ok(client.includes('createResearchModule') && client.includes('createAgentsModule'), 'client wires research and agents modules')
 assert.ok(client.includes('createAppShell'), 'client mounts the app shell')
 assert.ok(client.includes("id: 'luozhi'"), 'panel key stays luozhi')

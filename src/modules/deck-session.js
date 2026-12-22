@@ -1,6 +1,11 @@
-// A draft belongs to a presentation project, never to a Markdown file. Each
-// open editor owns a single serial queue. A slow response can advance only its
-// own revision, never replace newer keystrokes or a different open project.
+// A draft belongs to a project, never to a Markdown file. Each open editor owns
+// a single serial queue. A slow response can advance only its own revision,
+// never replace newer keystrokes or a different open project.
+//
+// The queue is shared by presentations and briefings; the differences (route,
+// crash-buffer prefix, how a draft is titled) come from the session config.
+export const PREFIX = 'luozhi:ppt:pending:'
+
 export const freshDeck = () => ({
   name:'', step:'brief', id:'', prompt:'', material:'', audience:'', purpose:'主题分享',
   duration:0, density:'regular', pages:6, design:'orbit', mode:'ai', slides:[],
@@ -11,6 +16,13 @@ export function draftTitle(data) {
   return (data.name?.trim() || data.slides[0]?.title?.trim() || data.prompt?.trim() || data.material?.trim() || '').split('\n')[0].slice(0,80)
 }
 
+// A saved project that already has content resumes in the editor even if its
+// last stored step was "brief". Otherwise "Continue editing" on a recent card
+// opens the same brief screen and looks like the click did nothing.
+export function resumeDraft(draft, hasContent = (d) => d?.slides?.length > 0, step = 'outline') {
+  return draft?.step === 'brief' && hasContent(draft) ? { ...draft, step } : draft
+}
+
 export function draftFields(data) {
   const {result, ...draft} = data
   // Clearing a previously saved brief must not resurrect the old text after
@@ -19,11 +31,15 @@ export function draftFields(data) {
   return draft
 }
 
+export const DECK_SESSION = {
+  delay: 450, path: '/deck/project', prefix: PREFIX,
+  fresh: freshDeck, title: draftTitle, fields: draftFields, content: (data) => data.slides.length > 0,
+}
+
 // A temporary crash buffer for this tab only. It is removed once the Host has
 // acknowledged the matching revision. Never read back untrusted draft markup
 // from browser storage: replay it through the normal validated Host operation.
-const prefix = 'luozhi:ppt:pending:'
-export function pendingDecks(storage) {
+export function pendingDecks(storage, prefix = PREFIX) {
   const found = []
   try {
     for (let i=0; i<storage.length; i++) {
@@ -38,18 +54,19 @@ export function pendingDecks(storage) {
   return found
 }
 
-export function forgetPending(storage, payload) {
+export function forgetPending(storage, payload, prefix = PREFIX) {
   try {
     const key = prefix + payload.projectId
     if (storage?.getItem(key) === JSON.stringify(payload)) storage.removeItem(key)
   } catch { /* The durable project is already saved. */ }
 }
 
-export function createDeckSession(api, storage, saved = {}, delay = 450) {
+export function createSession(api, storage, saved = {}, config = {}) {
+  const { delay, path, prefix, fresh, title, fields, content } = { ...DECK_SESSION, ...config }
   let queued, sending, timer, notify = () => {}
   const session = {
     projectId:saved.projectId, revision:saved.revision || 0,
-    data:{...freshDeck(),...saved.draft},
+    data:{...fresh(),...saved.draft},
     state:saved.revision?'synced':'idle', error:null,
     listen(fn) { notify=fn; return ()=>{ if (notify===fn) notify=()=>{} } },
     edit, flush,
@@ -69,14 +86,14 @@ export function createDeckSession(api, storage, saved = {}, delay = 450) {
   function edit(patch, {persist=true, immediate=false}={}) {
     session.data={...session.data,...patch}
     const d=session.data
-    if (!persist || (!d.slides.length && !draftTitle(d) && !session.revision && !sending)) {
+    if (!persist || (!content(d) && !title(d) && !session.revision && !sending)) {
       if (persist && queued) {
-        forgetPending(storage,payload()); queued=null; clearTimeout(timer); signal('idle')
+        forgetPending(storage,payload(),prefix); queued=null; clearTimeout(timer); signal('idle')
       } else notify(session)
       return
     }
     if (!session.projectId) session.projectId=globalThis.crypto?.randomUUID?.()
-    queued=draftFields(d)
+    queued=fields(d)
     buffer()
     clearTimeout(timer)
     // Keep editing locally after a conflict; never overwrite the other window.
@@ -89,13 +106,13 @@ export function createDeckSession(api, storage, saved = {}, delay = 450) {
     while (queued) {
       const request=payload()
       try {
-        const {project}=await api.post('/deck/project',request)
-        if (!project?.projectId || (session.projectId && project.projectId!==session.projectId) || !Number.isInteger(project.revision)) throw new Error('演示项目保存未确认')
+        const {project}=await api.post(path,request)
+        if (!project?.projectId || (session.projectId && project.projectId!==session.projectId) || !Number.isInteger(project.revision)) throw new Error('项目保存未确认')
         session.projectId=project.projectId
         session.revision=project.revision
         if (queued===request.draft) {
           queued=null
-          forgetPending(storage,request)
+          forgetPending(storage,request,prefix)
           signal('synced')
         } else buffer()
       } catch (e) {
@@ -119,8 +136,11 @@ export function createDeckSession(api, storage, saved = {}, delay = 450) {
     session.projectId=globalThis.crypto?.randomUUID?.();session.revision=0
     signal('pending');buffer()
     const ok=await flush()
-    if(ok) forgetPending(storage,old)
+    if(ok) forgetPending(storage,old,prefix)
     return ok
   }
   return session
 }
+
+export const createDeckSession = (api, storage, saved = {}, delay) =>
+  createSession(api, storage, saved, delay ? { delay } : {})

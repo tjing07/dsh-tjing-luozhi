@@ -85,7 +85,11 @@ export function storeAppearance(storage, prefs) {
 export function applyAppearance(root, prefs, mode='auto') {
   const {font,size} = typography(prefs)
   const {values} = applySkinTokens(root, prefs.skin, mode)
-  root.style.setProperty('--lz-ui-font', UI_FONTS[font] || values.uiFont)
+  const chosenFont = UI_FONTS[font] || values.uiFont
+  root.style.setProperty('--lz-ui-font', chosenFont)
+  // "跟随皮肤" keeps each skin's distinct reading face; an explicit choice
+  // applies to both the interface and the content typography.
+  root.style.setProperty('--lz-content-font', font === 'theme' ? values.contentFont : chosenFont)
   root.style.setProperty('--lz-ui-size', `${size}px`)
   root.style.setProperty('--lz-ui-scale', String(size / DEFAULT_SIZE))
   root.style.setProperty('--lz-editor-width', `${editorWidth(prefs.editorWidth)}px`)

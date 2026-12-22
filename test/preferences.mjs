@@ -53,9 +53,10 @@ for (const skin of Object.keys(SKINS)) for (const mode of ['light','dark']) {
   assert.equal(props.get('--lz-ui-font'),UI_FONTS[prefs.font])
   assert.equal(props.get('--lz-ui-size'),'18px')
   assert.equal(props.get('--lz-editor-width'),`${DEFAULT_EDITOR_WIDTH}px`)
-  assert.equal(props.get('--lz-content-font'),SKIN_TOKENS[skin][mode].contentFont)
+  assert.equal(props.get('--lz-content-font'),UI_FONTS[prefs.font])
   applyAppearance(root,{...prefs,skin,font:'theme'},mode)
   assert.equal(props.get('--lz-ui-font'),SKIN_TOKENS[skin][mode].uiFont)
+  assert.equal(props.get('--lz-content-font'),SKIN_TOKENS[skin][mode].contentFont)
 }
 for (const css of [APP_CSS,WRITE_CSS,DECK_CSS,RESEARCH_CSS,AGENTS_CSS,GALLERY_CSS]) assert.match(css,/--lz-ui-scale/)
 assert.equal(uiStyles('width:12px;font-size:13.5px;line-height:1.5'), 'width:12px;font-size:calc(13.5px * var(--lz-ui-scale,1));line-height:1.5')

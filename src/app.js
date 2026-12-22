@@ -84,6 +84,7 @@ export const APP_CSS = uiStyles(`
 .lz-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;
   background:var(--lz-bg-cell)}
 .lz-module{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0}
+.lz-module[hidden]{display:none}
 .lz-module[data-empty="true"]{align-items:center;justify-content:center;gap:10px;color:var(--lz-label-3)}
 .lz-module[data-empty="true"] h3{font-size:16px;font-weight:600;color:var(--lz-label-2);margin:0}
 .lz-module[data-empty="true"] p{font-size:13px;margin:0;max-width:320px;text-align:center;line-height:1.8}
@@ -260,6 +261,8 @@ export function createAppShell(React, modules = {}, options = {}) {
     // Retain the active presentation queue across workbench navigation. The
     // independent local project store never writes back to the source article.
     const studio = useRef({})
+    const [studioVisited, setStudioVisited] = useState(module === 'deck')
+    const [studioSourceKey, setStudioSourceKey] = useState(0)
     const rootRef = useRef(null)
 
     // 记住停留的模块：面板卸载（离开插件）后再回来，回到原来的模块。
@@ -310,7 +313,13 @@ export function createAppShell(React, modules = {}, options = {}) {
       changeReadingWidth(DEFAULT_EDITOR_WIDTH,true)
     }
     const go = useCallback((id, sourceId = '') => {
-      if (id === 'deck' && sourceId) studio.current.source = sourceId
+      if (id === 'deck') {
+        setStudioVisited(true)
+        if (sourceId) {
+          studio.current.source = sourceId
+          setStudioSourceKey(v => v + 1)
+        }
+      }
       if (id === 'write') setPostId(sourceId)
       setModule(MODULE_IDS.includes(id) ? id : 'home')
     }, [])
@@ -354,7 +363,9 @@ export function createAppShell(React, modules = {}, options = {}) {
         onModelSaved:kind=>{if(kind==='llm')setModelRevision(n=>n+1)},
       }) : null,
       h('main', { className: 'lz-main' },
-        h(ModuleBoundary, { key: module },
+        studioVisited && modules.deck ? h('div', { className: 'lz-module', hidden: module !== 'deck' },
+          h(ModuleBoundary, { key: studioSourceKey }, h(modules.deck, { module: 'deck', postId, studio: studio.current, onGo: go, modelRevision }))) : null,
+        module === 'deck' && modules.deck ? null : h(ModuleBoundary, { key: module },
           module === 'home'
             ? h(HomeView, { ...homeData, onGo: go, onOpen: openNote })
             : Module

@@ -149,6 +149,12 @@ POST（需 `x-luozhi-request: 1` + 同源 + `content-type: application/json`）�
 - `/teardowns` `{ op: 'analyze'|'trash'|'create-post', … }` → `{ ok, teardown? }`
 - `/assistant` `{ op: 'titles'|'polish'|'outline'|'compliance', … }` → `{ ok, … }`
 - `/cards` `{ op: 'render'|'save', id, theme? }` → `{ ok, slides?, total? }`
+- `/report/options` → `{ ai, palettes, blocks }`
+- `/report/projects` / `/report/project?projectId=` → 讲解稿项目列表 / 单个项目
+- `/report/outline` `{ id?, prompt, material?, audience?, purpose?, sections?, density?, mode? }` → `{ ok, report, mode, warning }`；`mode=local` 原文直出，`mode=ai` 调用写作模型
+- `/report/project` `{ projectId?, revision, draft }` → `{ ok, project }`（`draft.report` 为讲解稿文档模型）
+- `/report/trash` `{ projectId, revision }` → 移入可恢复备份
+- `/report/export` `{ report, palette? }` → 导出单文件讲解稿 HTML（`<uuid>.report.html`），经 `/deck/file?id=` 下载
 
 ## 平台
 

@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { SAMPLE } from '../src/modules/deck-copy.js'
-import { createDeckSession, pendingDecks } from '../src/modules/deck-session.js'
+import { createDeckSession, pendingDecks, resumeDraft } from '../src/modules/deck-session.js'
+
+assert.equal(resumeDraft({step:'brief',slides:SAMPLE}).step,'outline','saved slides resume in the editor')
+assert.equal(resumeDraft({step:'brief',slides:[]}).step,'brief')
+assert.equal(resumeDraft({step:'preview',slides:SAMPLE}).step,'preview')
 
 const dir=await mkdtemp(join(tmpdir(),'luozhi-independent-'))
 process.env.LUOZHI_HOME=dir

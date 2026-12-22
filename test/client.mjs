@@ -163,7 +163,7 @@ check('默认挂载主页', panelNodes.some((n) => n.props?.className === 'lz-ho
 check('主页含统计与入口', panelText.includes('文稿') && panelText.includes('写作') && panelText.includes('PPT 创作'))
 const studio = mainEntry.component({module:'deck'})
 check('PPT 创作在落纸内选中并保留模块导航', walk(studio).some(n => n.props?.['aria-label'] === 'PPT 创作' && n.props?.['aria-current'] === 'page'))
-check('正式构建的 PPT 入口显示要求与示例',collectText(studio).includes('生成大纲') && collectText(studio).includes('看一份完整示例'))
+check('正式构建的 PPT 入口显示要求与示例',collectText(studio).includes('生成 HTML') && collectText(studio).includes('看一份完整示例'))
 // 指定 write 时挂载写作模块
 const writeTree = mainEntry.component({ module: 'write' })
 check('指定 write 挂载写作模块', walk(writeTree).some((n) => n.props?.className === 'lz-write'))

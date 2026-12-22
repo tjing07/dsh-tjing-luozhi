@@ -11,8 +11,11 @@
 import { parseBlocks, countChars } from './lib/markdown.js'
 import { PLATFORM_IDS, getPlatform, platformRows } from './lib/platforms.js'
 import { registerApi } from './lib/api.js'
-import { planPresentation, presentationOptions, savePresentation } from './lib/presentation.js'
+import { planPresentation, presentationOptions, reportOptions, savePresentation, saveReport } from './lib/presentation.js'
 import { listDeckProjects, readDeckProject, saveDeckProject, trashDeckProject } from './lib/deck-projects.js'
+import { listReportProjects, readReportProject, saveReportProject, trashReportProject } from './lib/report-projects.js'
+import { generateReport } from './lib/report-writer.js'
+import { PALETTES, reportFromSlides } from './lib/report.js'
 import { reviseSlide } from './lib/deck-writer.js'
 import { modelInfo, listModels, selectModel } from './lib/model-settings.js'
 import { bindModelKeys } from './lib/model-keys.js'
@@ -54,6 +57,7 @@ export const inject = ['tools']
 const ACTIONS = [
   'platforms', 'list', 'read', 'create', 'update', 'render', 'preview',
   'publish', 'trash', 'settings', 'images', 'ideas', 'viral', 'assistant', 'cards', 'metrics', 'agents', 'deck',
+  'report',
 ]
 
 /**
@@ -183,6 +187,7 @@ function definition() {
             + 'metrics 平台微调与发布复盘（op=read|override|record）；'
             + 'agents Agent 任务台账（op=dispatch|list|read|record|remove），执行 Agent 用 record 回报阶段与日志；'
             + 'deck 独立演示文稿：op=options|outline|revise|list|read|save|trash|export。outline 仅需 prompt，id 可选指参考文章。revise 用 slide、page、pages 和 instruction 只改一页，返回候选，不自动覆盖。仅用户要求调用写作模型时传 mode=ai。list/read 查看演示库；save 保存完整 draft，更新和 trash 需 projectId 与 revision；export 用 slides 或 projectId。'
+            + 'report 讲解稿（长文档 HTML）：op=options|outline|list|read|save|trash|export|from-deck。outline 用 prompt（可选 id 指参考文章、material 粘贴原文、sections 章节数 3–16、density）生成完整文档；默认 mode=local 原文直出，仅用户要求调用写作模型时传 mode=ai。save 保存完整 draft（含 report 文档模型），更新和 trash 需 projectId 与 revision；export 用 report 或 projectId 导出单文件 HTML；from-deck 把演示 slides 或 projectId 转成讲解稿初稿。'
             + 'trash 移入可恢复备份；settings 查看配置状态，op=connections 查看文本与生图的接入方式。文本模型 op=model|models|set-model，生图模型 op=image-model|image-models|set-image-model，分别查询当前、读取候选、切换模型。仅用户明确要求时切换。接入授权与密钥仅由用户在 LLM 配置中操作。',
         },
         id: {
@@ -228,6 +233,10 @@ function definition() {
         format: { type: 'string', enum: ['pptx', 'html'] },
         mode: { type: 'string', enum: ['ai', 'local'] },
         slides: { type: 'array', minItems: 3, maxItems: 12, items: deckSlide },
+        sections: { type: 'integer', minimum: 3, maximum: 16, description: '讲解稿章节数（report outline）。' },
+        material: { type: 'string', description: '讲解稿的粘贴原文（report outline 的 mode=local 使用）。' },
+        palette: { type: 'string', enum: Object.keys(PALETTES), description: '讲解稿配色，默认 teal。' },
+        report: { type: 'object', additionalProperties: true, description: '讲解稿文档模型：{ title, subtitle, chips, sections:[{ title, lead, blocks }] }。' },
         url: { type: 'string', description: '用于灵感网页剪藏、爆款拆解抓取或发布链接记录的 http(s) 网址。' },
         text: { type: 'string', description: '灵感正文或待拆解的爆款文章原文。' },
         stage: { type: 'string', enum: ['inbox', 'planned', 'drafted'], description: '灵感阶段。' },
@@ -313,6 +322,42 @@ function definition() {
             return { ok: true, summary: `已导出 ${data.total} 页：${data.path}`, data }
           }
           throw new Error('未知的 PPT 操作。')
+        }
+        case 'report': {
+          if (!args.op || args.op === 'options') return { ok: true, summary: `讲解稿配色：${Object.keys(PALETTES).join(' / ')}。`, data: reportOptions() }
+          if (args.op === 'outline') {
+            const post = args.id ? await readPost(args.id).catch(() => { throw new Error('参考文稿不可用，请重新选择，或直接输入要求。') }) : null
+            const data = await generateReport({
+              post, prompt: args.prompt, material: args.material, audience: args.audience,
+              purpose: args.purpose, sections: args.sections ?? 6, mode: args.mode || 'local', density: args.density,
+            })
+            return { ok: true, summary: `已生成 ${data.report.sections.length} 章讲解稿（${data.mode}）。${data.warning}\n${JSON.stringify(data.report)}`, data }
+          }
+          if (args.op === 'list') {
+            const projects = await listReportProjects()
+            const rows = projects.map(p => `${p.title} · ${p.total} 章 · ${p.chars} 字 · ${p.projectId} · v${p.revision}`)
+            return { ok: true, summary: rows.join('\n') || '还没有讲解稿。', data: { projects } }
+          }
+          if (args.op === 'read' || args.op === 'save') {
+            const data = args.op === 'read' ? await readReportProject(args.projectId) : await saveReportProject(args)
+            const info = `${data.title} · ${data.projectId} · v${data.revision}`
+            return { ok: true, summary: args.op === 'save' ? `已存入讲解稿库：${info}` : `${info}\n${JSON.stringify(data.draft)}`, data }
+          }
+          if (args.op === 'trash') {
+            const data = await trashReportProject(args)
+            return { ok: true, summary: '已将讲解稿移至本机回收备份，已导出的文件不受影响。', data }
+          }
+          if (args.op === 'export') {
+            const draft = args.projectId && !args.report ? (await readReportProject(args.projectId)).draft : { report: args.report, palette: args.palette }
+            const data = await saveReport({ report: draft.report, palette: args.palette ?? draft.palette })
+            return { ok: true, summary: `已导出讲解稿（${data.total} 章）：${data.path}`, data }
+          }
+          if (args.op === 'from-deck') {
+            const draft = args.projectId && !args.slides ? (await readDeckProject(args.projectId)).draft : args
+            const report = reportFromSlides(draft.slides)
+            return { ok: true, summary: `已把 ${draft.slides.length} 页演示转成讲解稿初稿（${report.sections.length} 章），可在块编辑器里继续扩写。\n${JSON.stringify(report)}`, data: { report } }
+          }
+          throw new Error('未知的讲解稿操作。')
         }
         case 'platforms':
           return {

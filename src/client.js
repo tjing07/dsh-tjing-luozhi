@@ -2,7 +2,9 @@ import { createAppShell } from './app.js'
 import { settingsDictionary } from './preferences.js'
 import { noteRequest } from './notes.js'
 import { createWriteModule } from './modules/write.js'
-import { createDeckModule, deckDictionary } from './modules/deck.js'
+import { deckDictionary } from './modules/deck.js'
+import { createStudioModule } from './modules/studio.js'
+import { reportDictionary } from './modules/report-copy.js'
 import { createGalleryModule } from './modules/gallery.js'
 import { createResearchModule } from './modules/research.js'
 import { createAgentsModule } from './modules/agents.js'
@@ -29,15 +31,25 @@ window.__ModuleLoader__.load({
     const zh = {
       'panel.title': '落纸',
       ...deckDictionary.zh,
+      ...reportDictionary.zh,
       'nav.write': '写作', 'nav.deck': 'PPT 创作', 'nav.gallery': '图库',
       'nav.research': '调研', 'nav.agents': 'Agent',
+      'studio.works': '我的作品', 'studio.recent': '最近编辑', 'studio.all': '全部作品', 'studio.back': '返回创作',
+      'studio.deck': 'PPT 演示', 'studio.report': '讲解稿', 'studio.loading': '正在读取作品库…', 'studio.failed': '读取作品库失败，可重试。',
+      'studio.empty': '还没有作品', 'studio.emptyHint': '生成一份 PPT 或讲解稿后，会出现在这里。',
+      'studio.find': '搜索作品名称', 'studio.noMatch': '没有匹配的作品', 'studio.chapters': '章',
       ...settingsDictionary.zh,
     }
     const en = {
       'panel.title': 'Luo Zhi',
       ...deckDictionary.en,
+      ...reportDictionary.en,
       'nav.write': 'Write', 'nav.deck': 'PPT Studio', 'nav.gallery': 'Gallery',
       'nav.research': 'Research', 'nav.agents': 'Agents',
+      'studio.works': 'My works', 'studio.recent': 'Recent', 'studio.all': 'All works', 'studio.back': 'Back to studio',
+      'studio.deck': 'Slides', 'studio.report': 'Briefing', 'studio.loading': 'Loading works…', 'studio.failed': 'Could not load works. Retry.',
+      'studio.empty': 'No works yet', 'studio.emptyHint': 'Your slides and briefings will appear here.',
+      'studio.find': 'Search works', 'studio.noMatch': 'No matching works', 'studio.chapters': 'sections',
       ...settingsDictionary.en,
     }
 
@@ -56,7 +68,7 @@ window.__ModuleLoader__.load({
           headers: { 'content-type': 'application/json', 'x-luozhi-request': '1' },
           body: json,
           // Let an in-flight small autosave finish when the tab closes.
-          keepalive: path === '/deck/project' && new Blob([json]).size < 60000,
+          keepalive: (path === '/deck/project' || path === '/report/project') && new Blob([json]).size < 60000,
         })
       },
     }
@@ -64,14 +76,15 @@ window.__ModuleLoader__.load({
     let t = (key) => zh[key] ?? key
     const translate = key => { const s = t(key); return s && s !== key ? s : zh[key] ?? key }
     const write = createWriteModule(React, { api, storage: storageOrNull(), translate })
-    const deck = createDeckModule(React, { api, translate })
+    // PPT 创作包含两种产出：逐页演示与长文档讲解稿，生成前由用户选择。
+    const studio = createStudioModule(React, { api, translate })
     const gallery = createGalleryModule(React, { api })
     const research = createResearchModule(React, { api, storage: storageOrNull() })
     const agents = createAgentsModule(React, { api })
 
     const { AppShell } = createAppShell(React, {
       write: write.WriteModule,
-      deck: deck.DeckModule,
+      deck: studio.StudioModule,
       gallery: gallery.GalleryModule,
       research: research.ResearchModule,
       agents: agents.AgentsModule,

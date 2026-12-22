@@ -1,7 +1,8 @@
 // UI strings go through the host locale namespace. Sample content and the
 // generated presentation are the author's text, not interface labels.
 const strings = {
-  entry: ['说个主题，生成带讲稿的 PPT，随时续改、放映','Start with a topic. Create, rehearse and present your slides.'],
+  entry: ['说个主题，生成 PPT 演示或长文档讲解稿','Start with a topic: create slides or a long-form briefing.'],
+  htmlMake:['生成 HTML','Generate HTML'],reporting:['正在生成讲解稿 HTML…','Generating the briefing HTML…'],
   make:['直接生成 PPT','Create slides'],newDeck:['新建演示','New deck'], blank:['空白演示','Blank deck'],
   library:['我的演示','My decks'],recent:['最近编辑','Recent'],all:['全部演示','All decks'],back:['返回创作','Back to studio'],
   emptyLibrary:['还没有演示文稿','No decks yet'],emptyHint:['直接输入一个主题就能开始，也可以从空白页写起。','Start with a topic, or build your own deck from scratch.'],
@@ -49,7 +50,7 @@ const strings = {
   noModel:['未配置写作模型。可先看完整示例，或在本地提炼已有材料。','No writing model configured. Open the sample or extract existing material locally.'],
   infoFailure:['模型状态暂不可用，可重试或先用本地摘编。','Model status unavailable. Retry or extract locally.'],
   noArticles:['读取文稿列表失败，仍可直接输入。','Could not load articles. You can still enter a prompt.'],retry:['重试','Retry'], checking:['正在检查写作模型…','Checking model…'],
-  ai:['AI 生成','AI generation'],local:['本地摘编','Extract locally'],generate:['生成大纲','Generate outline'],regen:['重新生成大纲','Regenerate outline'],
+  ai:['AI 生成','AI generation'],local:['本地摘编','Extract locally'],
   running:['正在提炼观点、组织叙事和选择版式…','Planning key messages and layouts…'],generating:['生成中…','Working…'],
   previous:['返回修改要求','Edit brief'], review:['检查大纲','Review outline'],edit:['编辑此页','Edit slide'], ready:['预览 PPT','Preview slides'],
   slideTitle:['本页标题','Headline'],subtitle:['副标题 / 一句话结论','Subtitle or takeaway'],layout:['版式','Layout'],notes:['演讲备注','Speaker notes'],
@@ -60,6 +61,7 @@ const strings = {
   replace:['重新生成将为你另存一份，保留当前演示。','Generate a separate deck and keep the current one?'],replaceOk:['生成新版本','Create new version'],
   prev:['上一页','Previous'],next:['下一页','Next'],pagesNav:['幻灯片列表','Slides'], choose:['切换画面风格','Change design'],
   save:['导出 PPTX','Export PPTX'],offline:['导出 HTML','Export HTML'],saving:['正在导出…','Exporting…'],
+  toReport:['转成讲解稿','Turn into briefing'],
   saved:['已保存到本机','Saved locally'],download:['下载副本','Download a copy'],
   tip:['标题、要点和图形可在 PowerPoint 里继续编辑。','Text and graphics stay editable in PowerPoint.'],
   editHint:['改标题、要点或备注，预览会同步更新。','Edit slide text or notes to update the preview.'],

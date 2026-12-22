@@ -28,7 +28,7 @@ export function createLibrary(React,{tr,btn,icon,Art}) {
       })))
   }
 
-  function Bar({data,library,goLibrary,newDeck,busy,update}) {
+  function Bar({data,library,goLibrary,newDeck,libraryLabel,hideLibrary=false,busy,update}) {
     const [naming,setNaming]=useState(false)
     const text=draftTitle(data)
     // brief 首页本来就能重新填一份（还有「空白演示」），不再放「新建演示」；
@@ -40,7 +40,7 @@ export function createLibrary(React,{tr,btn,icon,Art}) {
         onChange:e=>update({name:e.target.value}),onKeyDown:e=>{if((e.key==='Enter'||e.key==='Escape')&&!e.nativeEvent?.isComposing)e.currentTarget.blur()},onBlur:()=>setNaming(false)}) :
         btn(text,()=>setNaming(true),'ld-title',busy,{'aria-label':tr('rename'),title:`${tr('rename')} · ${text}`})),
       h('div',{className:'ld-line ld-command'},
-        btn(library?tr('back'):tr('library'),goLibrary,'ld-link',busy),
+        !hideLibrary ? btn(library?tr('back'):(libraryLabel||tr('library')),goLibrary,'ld-link',busy) : null,
         showNew?btn('+ '+tr('newDeck'),newDeck,'ld-subtle',busy):null))
   }
   return {Projects,Bar}
